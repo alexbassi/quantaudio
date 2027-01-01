@@ -56,6 +56,27 @@ La modifica manuale dei punti si perde se cambi la sensibilità.
    - *Elastico*: WSOLA allunga o accorcia il corpo di ogni segmento, lasciando intatto l'attacco.
      Niente vuoti; adatto a note tenute, voce e basso.
 
+## Stato dell'implementazione VST3 (incompleta)
+
+L'integrazione come plugin VST3 **non è completa**: le API VST3 standard non offrono
+l'accesso alle informazioni che servirebbero per un workflow di editing vero e proprio.
+Il supporto completo è previsto tramite **ARA 2** (vedi *Sviluppi possibili*).
+
+Limiti noti dell'implementazione attuale:
+
+- **Nessuna selezione/accesso alla traccia**: il plugin riceve solo i buffer audio che la
+  DAW gli passa in `processBlock`. Non può sapere quale porzione della traccia è
+  selezionata, né accedere a clip ed eventi. Ciò che arriva è ciò che viene elaborato.
+- **Nessun controllo del trasporto**: il plugin non può avviare o fermare la riproduzione
+  della DAW. **Analizza** arma l'acquisizione e l'audio viene registrato quando la DAW
+  lo fa passare (playback oppure render offline su selezione).
+- **Applica dipendente dall'host**: la sostituzione dell'audio in ingresso con quello
+  quantizzato richiede che la DAW riporti la posizione in campioni (playhead) e che il
+  rendering avvenga a frequenza di campionamento uguale a quella host. In render offline
+  il risultato va verificato con un bounce di prova.
+- **Stato non persistente**: la sessione audio (audio acquisito, snap point, segmenti)
+  non viene salvata nel progetto: solo i parametri APVTS sopravvivono al reload.
+
 ## Limiti di questa versione (0.1)
 - Tempo costante; il BPM stimato può sbagliare (es. 2/3 o doppio) con esecuzioni molto imprecise
   o materiale poco ritmico: in quel caso impostalo a mano.
@@ -64,8 +85,12 @@ La modifica manuale dei punti si perde se cambi la sensibilità.
   multimicrofono). Export a 24 bit.
 
 ## Sviluppi possibili
-ARA 2 (integrazione diretta sugli eventi audio di Cubase Pro), beat tracking a tempo variabile
-(programmazione dinamica di Ellis, o reti neurali), time-stretch Rubber Band, gruppi multitraccia.
+**ARA 2** — priorità: è il percorso per completare l'integrazione VST3 in Cubase Pro
+(accesso a selezioni, clip ed eventi audio, posing preciso degli snap point sugli eventi,
+scrittura del risultato direttamente sulla traccia). Da validare su una versione di
+Cubase con supporto ARA.
+Poi: beat tracking a tempo variabile (programmazione dinamica di Ellis, o reti neurali),
+time-stretch Rubber Band, gruppi multitraccia.
 
 ## Licenza
 JUCE è AGPLv3 oppure commerciale: per distribuire il plugin a codice chiuso serve la licenza JUCE.
