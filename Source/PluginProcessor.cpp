@@ -109,8 +109,7 @@ void QuantaudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const juce::SpinLock::ScopedTryLockType guard (lock);
     if (! guard.isLocked() || session == nullptr) return;
 
-    const bool quantised = applyMode.load() || params.getRawParameterValue ("listen")->load() > 0.5f;
-    const auto& audio = (quantised && ! session->output.ch.empty()) ? session->output : session->source;
+    const auto& audio = (applyMode.load() && ! session->output.ch.empty()) ? session->output : session->source;
     const auto length = (juce::int64) audio.length();
     if (audio.ch.empty()) return;
     const int last = (int) audio.ch.size() - 1;
@@ -133,7 +132,7 @@ void QuantaudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     // Sostituzione allineata alla timeline della DAW (audio registrato).
     // "Applica" la rende attiva anche a trasporto fermo, per i render offline.
-    if (hasPos && quantised && session->hasHostPosition
+    if (hasPos && applyMode.load() && session->hasHostPosition
         && std::abs (audio.sampleRate - hostRate) < 1.0) {
         for (int i = 0; i < n; ++i) {
             const auto k = pos + i - session->hostStart;
@@ -193,9 +192,11 @@ void QuantaudioProcessor::submit (std::shared_ptr<Session> s, bool analyse, bool
         }
         if (analyse) s->stage = QaStage::analyzed;
         if (render) {
-            if (needOffset && ! s->hasHostPosition)
-                settings.gridOffset = qa::estimateGridOffset (s->points, settings.bpm, s->source.sampleRate)
-                                      + shift * s->source.sampleRate;
+            if (needOffset && ! s->hasHostPosition) {
+                settings.gridOffset = qa::estimateGridOffset (s->points, settings.bpm, s->source.sampleRate);
+                settings.gridOffset = qa::alignGridToFirstSnap (s->points, settings.bpm, s->source.sampleRate, settings.gridOffset);
+                settings.gridOffset += shift * s->source.sampleRate;
+            }
             s->settings = settings;
             s->segments = qa::planSegments (s->source.length(), s->points, s->source.sampleRate, settings);
             for (const auto& mv : s->segDelta)                // scostamenti manuali dell'utente

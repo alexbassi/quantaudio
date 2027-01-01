@@ -43,6 +43,7 @@ Onsets computeOnsets (const Audio&);
 std::vector<SnapPoint> pickSnapPoints (const Audio&, const Onsets&, double sensitivity);
 Tempo estimateTempo (const Onsets&, const std::vector<SnapPoint>&, double sampleRate);
 double estimateGridOffset (const std::vector<SnapPoint>&, double bpm, double sampleRate);
+double alignGridToFirstSnap (const std::vector<SnapPoint>&, double bpm, double sampleRate, double currentOffset);
 std::vector<Segment> planSegments (long length, const std::vector<SnapPoint>&, double sampleRate, const Settings&);
 Audio render (const Audio&, const std::vector<Segment>&, const Settings&);
 

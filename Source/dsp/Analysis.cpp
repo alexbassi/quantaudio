@@ -152,6 +152,16 @@ double estimateGridOffset (const std::vector<SnapPoint>& pts, double bpm, double
     return std::arg (z) / (2.0 * kPi) * period;
 }
 
+double alignGridToFirstSnap (const std::vector<SnapPoint>& pts, double bpm, double sr, double currentOffset)
+{
+    if (pts.empty() || bpm <= 0) return currentOffset;
+    const double period = sr * 60.0 / bpm;
+    const long long cell = std::llround (((double) pts[0].sample - currentOffset) / period);
+    const double grid = currentOffset + (double) cell * period;
+    // Ricalcola l'offset affinché questa griglia coincida esattamente col primo snap point
+    return (double) pts[0].sample - grid;
+}
+
 Tempo estimateTempo (const Onsets& o, const std::vector<SnapPoint>& pts, double sr)
 {
     Tempo best;
