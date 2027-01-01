@@ -15,27 +15,39 @@ public:
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
 };
 
-// Due corsie (originale e quantizzata) unite da fili che mostrano lo spostamento di ogni snap point.
-class TimelineView : public juce::Component
+// Due corsie (originale e quantizzata) con scroll orizzontali e zoom, unite da fili
+// che mostrano lo spostamento di ogni snap point.
+class TimelineView : public juce::Component,
+                     public juce::ScrollBar::Listener
 {
 public:
-    explicit TimelineView (QuantaudioProcessor& p) : proc (p) {}
+    explicit TimelineView (QuantaudioProcessor&);
     void paint (juce::Graphics&) override;
+    void resized() override;
     void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
     void mouseMove (const juce::MouseEvent&) override;
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
     void mouseDoubleClick (const juce::MouseEvent&) override;
+    void scrollBarMoved (juce::ScrollBar*, double) override; // newRangeStart
 
 private:
     void clampView();
+    void zoomAt (double factor);
+    void updateScrollBars();
     // >0: indice snap point +1; <0: segmento (indice +1 negato); 0: nessuno
     int handleAt (const juce::MouseEvent&);
-    double sampleToX (double s) const { return (s / total - viewStart) / viewSize * getWidth(); }
-    double xToSample (double x) const { return (viewStart + x / getWidth() * viewSize) * total; }
+    double laneX() const { return 8.0; }
+    double laneW() const { return juce::jmax (1.0, (double) getWidth() - 16.0); }
+    double sampleToX (double s) const { return laneX() + (s / total - viewStart) / viewSize * laneW(); }
+    double xToSample (double x) const { return (viewStart + (x - laneX()) / laneW() * viewSize) * total; }
     QuantaudioProcessor& proc;
+    juce::Rectangle<int> topLane, bottomLane;
     double viewStart = 0.0, viewSize = 1.0, dragStart = 0.0, total = 1.0;
+
+    juce::ScrollBar scrollTop { false }, scrollBottom { false };
+    juce::TextButton zinTop { "+" }, zoutTop { "-" }, zinBot { "+" }, zoutBot { "-" };
 
     enum class Drag { none, point, segment };
     Drag drag = Drag::none;

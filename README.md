@@ -56,13 +56,14 @@ La modifica manuale dei punti si perde se cambi la sensibilità.
    - *Elastico*: WSOLA allunga o accorcia il corpo di ogni segmento, lasciando intatto l'attacco.
      Niente vuoti; adatto a note tenute, voce e basso.
 
-## Stato dell'implementazione VST3 (incompleta)
+## Stato dell'implementazione VST3 (congelata)
 
-L'integrazione come plugin VST3 **non è completa**: le API VST3 standard non offrono
-l'accesso alle informazioni che servirebbero per un workflow di editing vero e proprio.
-Il supporto completo è previsto tramite **ARA 2** (vedi *Sviluppi possibili*).
+**Lo sviluppo del plugin VST3 è congelato**: le API VST3 standard non offrono
+l'accesso alle informazioni che servirebbero per un workflow di editing vero e proprio,
+e il supporto ARA 2 non è al momento verificabile. Lo sviluppo si concentra sulla
+**versione standalone**, che offre lo stesso workflow completo su file audio.
 
-Limiti noti dell'implementazione attuale:
+Le limitazioni note del plugin VST3 (resta nel codice solo a scopo di riferimento):
 
 - **Nessuna selezione/accesso alla traccia**: il plugin riceve solo i buffer audio che la
   DAW gli passa in `processBlock`. Non può sapere quale porzione della traccia è
@@ -85,9 +86,9 @@ Limiti noti dell'implementazione attuale:
   multimicrofono). Export a 24 bit.
 
 ## Sviluppi possibili
-**ARA 2** — priorità: è il percorso per completare l'integrazione VST3 in Cubase Pro
-(accesso a selezioni, clip ed eventi audio, posing preciso degli snap point sugli eventi,
-scrittura del risultato direttamente sulla traccia). Da validare su una versione di
+**ARA 2** — se un domani si vorrà riattivare il plugin in Cubase Pro: accesso a
+selezioni, clip ed eventi audio, posing preciso degli snap point sugli eventi,
+scrittura del risultato direttamente sulla traccia. Da validare su una versione di
 Cubase con supporto ARA.
 Poi: beat tracking a tempo variabile (programmazione dinamica di Ellis, o reti neurali),
 time-stretch Rubber Band, gruppi multitraccia.

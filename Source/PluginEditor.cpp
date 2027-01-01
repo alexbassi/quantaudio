@@ -44,20 +44,81 @@ void Look::drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce:
     g.drawRoundedRectangle (area, 8.0f, 1.0f);
 }
 
+TimelineView::TimelineView (QuantaudioProcessor& p) : proc (p)
+{
+    scrollTop.addListener (this);
+    scrollBottom.addListener (this);
+    for (auto* b : { &zinTop, &zinBot }) b->onClick = [this] { zoomAt (0.8); };
+    for (auto* b : { &zoutTop, &zoutBot }) b->onClick = [this] { zoomAt (1.25); };
+    for (auto* c : { (juce::Component*) &scrollTop, (juce::Component*) &scrollBottom,
+                     (juce::Component*) &zinTop, (juce::Component*) &zoutTop,
+                     (juce::Component*) &zinBot, (juce::Component*) &zoutBot })
+        addAndMakeVisible (c);
+}
+
 void TimelineView::clampView()
 {
     viewSize = juce::jlimit (0.005, 1.0, viewSize);
     viewStart = juce::jlimit (0.0, 1.0 - viewSize, viewStart);
 }
 
-void TimelineView::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+void TimelineView::zoomAt (double factor)
 {
-    const double at = viewStart + e.position.x / getWidth() * viewSize;
-    viewSize *= w.deltaY > 0 ? 0.8 : 1.25;
-    viewSize = juce::jlimit (0.005, 1.0, viewSize);
-    viewStart = at - e.position.x / getWidth() * viewSize;
+    const double at = viewStart + 0.5 * viewSize;
+    viewSize *= factor;
+    viewStart = at - 0.5 * viewSize;
     clampView();
     repaint();
+}
+
+void TimelineView::scrollBarMoved (juce::ScrollBar* sb, double)
+{
+    if (total <= 0 || sb == nullptr) return;
+    const auto r = sb->getCurrentRange();
+    viewSize = juce::jlimit (0.005, 1.0, r.getLength() / total);
+    viewStart = juce::jlimit (0.0, 1.0 - viewSize, r.getStart() / total);
+    clampView();
+    repaint();
+}
+
+void TimelineView::updateScrollBars()
+{
+    for (auto* sb : { &scrollTop, &scrollBottom }) {
+        sb->setRangeLimits (0.0, juce::jmax (1.0, total));
+        sb->setCurrentRange (viewStart * total, viewSize * total, juce::dontSendNotification);
+    }
+}
+
+void TimelineView::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+{
+    const double at = viewStart + (e.position.x - laneX()) / laneW() * viewSize;
+    viewSize *= w.deltaY > 0 ? 0.8 : 1.25;
+    viewStart = at - (e.position.x - laneX()) / laneW() * viewSize;
+    clampView();
+    repaint();
+}
+
+void TimelineView::resized()
+{
+    auto r = getLocalBounds().reduced (8);
+    const int scrollH = 16, labelH = 18, gap = 12;
+    const int laneH = juce::jmax (60, (r.getHeight() - 2 * (scrollH + labelH) - gap) / 2);
+    topLane = r.removeFromTop (laneH);
+    r.removeFromTop (labelH);
+    scrollTop.setBounds (r.removeFromTop (scrollH));
+    r.removeFromTop (gap);
+    bottomLane = r.removeFromTop (laneH);
+    r.removeFromTop (labelH);
+    scrollBottom.setBounds (r.removeFromTop (scrollH));
+
+    auto placeZoom = [] (const juce::Rectangle<int>& lane, juce::Component& plus, juce::Component& minus) {
+        auto z = lane.withY (lane.getY() + 2).withHeight (20).withWidth (54);
+        z.setX (lane.getRight() - 54);
+        plus.setBounds (z.removeFromLeft (27));
+        minus.setBounds (z);
+    };
+    placeZoom (topLane, zinTop, zoutTop);
+    placeZoom (bottomLane, zinBot, zoutBot);
 }
 
 int TimelineView::handleAt (const juce::MouseEvent& e)
@@ -65,12 +126,10 @@ int TimelineView::handleAt (const juce::MouseEvent& e)
     const auto s = proc.getSession();
     if (s == nullptr) return 0;
     total = (double) juce::jmax (1L, s->output.ch.empty() ? s->source.length() : s->output.length());
-    const float h = (float) getHeight(), laneH = h * 0.36f;
-    const float topY = 8.0f, bottomY = h - laneH - 8.0f;
-    if (s->stage >= QaStage::analyzed && e.position.y >= topY && e.position.y <= topY + laneH)
+    if (topLane.toFloat().contains (e.position) && s->stage >= QaStage::analyzed)
         for (size_t i = 0; i < s->points.size(); ++i)
             if (std::abs (sampleToX (s->points[i].sample) - e.position.x) < 7.0) return (int) i + 1;
-    if (s->stage == QaStage::quantized && e.position.y >= bottomY && e.position.y <= bottomY + laneH)
+    if (bottomLane.toFloat().contains (e.position) && s->stage == QaStage::quantized)
         for (size_t i = 0; i < s->segments.size(); ++i)
             if (s->segments[i].onsetSrc >= 0 && std::abs (sampleToX (s->segments[i].onsetDst) - e.position.x) < 7.0)
                 return -(int) i - 1;
@@ -114,11 +173,11 @@ void TimelineView::mouseDrag (const juce::MouseEvent& e)
         return;
     }
     if (drag == Drag::segment) {
-        dragSegDelta = (long) std::llround ((e.position.x - dragX) / (double) getWidth() * viewSize * total);
+        dragSegDelta = (long) std::llround ((e.position.x - dragX) / laneW() * viewSize * total);
         repaint();
         return;
     }
-    viewStart = dragStart - e.getDistanceFromDragStartX() / (double) getWidth() * viewSize;
+    viewStart = dragStart - e.getDistanceFromDragStartX() / laneW() * viewSize;
     clampView();
     repaint();
 }
@@ -126,7 +185,7 @@ void TimelineView::mouseDrag (const juce::MouseEvent& e)
 void TimelineView::mouseUp (const juce::MouseEvent&)
 {
     if (drag == Drag::point && proc.getSession() != nullptr) {
-        const long tol = (long) (6.0 / getWidth() * viewSize * total);
+        const long tol = (long) (6.0 / laneW() * viewSize * total);
         if (dragGhostSample != dragPointFrom)
             proc.moveSnapPoint (dragPointFrom, tol, dragGhostSample);
     } else if (drag == Drag::segment) {
@@ -139,27 +198,33 @@ void TimelineView::mouseUp (const juce::MouseEvent&)
 
 void TimelineView::mouseDoubleClick (const juce::MouseEvent& e)
 {
-    if (e.position.y < (float) getHeight() * 0.42f)   // solo sulla corsia originale
-        proc.toggleSnapPoint ((long) xToSample (e.position.x), (long) (6.0 / getWidth() * viewSize * total));
+    if (topLane.toFloat().contains (e.position))   // solo sulla corsia originale
+        proc.toggleSnapPoint ((long) xToSample (e.position.x), (long) (6.0 / laneW() * viewSize * total));
 }
 
 void TimelineView::paint (juce::Graphics& g)
 {
-    g.setColour (panel);
-    g.fillRoundedRectangle (getLocalBounds().toFloat(), 10.0f);
+    g.fillAll (bg);
+    for (const auto* lane : { &topLane, &bottomLane }) {
+        g.setColour (panel);
+        g.fillRoundedRectangle (lane->toFloat(), 6.0f);
+        g.setColour (line.brighter (0.35f));
+        g.drawRoundedRectangle (lane->toFloat().reduced (0.5f), 6.0f, 1.0f);
+    }
 
-    const float h = (float) getHeight(), laneH = h * 0.36f;
-    const float topY = 8.0f, bottomY = h - laneH - 8.0f;
+    const int topY = topLane.getY(), laneH = topLane.getHeight();
+    const int bottomY = bottomLane.getY(), laneHB = bottomLane.getHeight();
+    const int x0 = (int) std::floor (laneX()), x1 = (int) std::ceil (laneX() + laneW());
 
-    auto wave = [&] (const float* d, long len, float y, juce::Colour colour) {
+    auto wave = [&] (const float* d, long len, int y, int h, juce::Colour colour) {
         g.setColour (colour);
-        const float mid = y + laneH * 0.5f;
-        for (int x = 0; x < getWidth(); ++x) {
+        const float mid = y + h * 0.5f;
+        for (int x = x0; x < x1; ++x) {
             const long from = juce::jmax (0L, (long) xToSample (x)), to = juce::jmin (len, (long) xToSample (x + 1) + 1);
             float peak = 0;
             const long stride = juce::jmax (1L, (to - from) / 200);
             for (long i = from; i < to; i += stride) peak = juce::jmax (peak, std::abs (d[i]));
-            const float half = juce::jmin (1.0f, peak) * laneH * 0.48f;
+            const float half = juce::jmin (1.0f, peak) * h * 0.48f;
             g.fillRect ((float) x, mid - half, 1.0f, juce::jmax (1.0f, 2.0f * half));
         }
     };
@@ -169,16 +234,22 @@ void TimelineView::paint (juce::Graphics& g)
     const long recLen = proc.getRecordingLength();
     if (const float* rec = proc.getRecordingChannel (0); rec != nullptr && recLen > 32) {
         total = (double) recLen;
-        const float y = (h - laneH) * 0.5f;
-        wave (rec, recLen, y, original);
+        for (auto* sb : { &scrollTop, &scrollBottom }) sb->setEnabled (true);
+        for (auto* b : { &zinTop, &zoutTop, &zinBot, &zoutBot }) b->setEnabled (true);
+        wave (rec, recLen, topY, laneH, original);
+        wave (rec, recLen, bottomY, laneHB, original.withAlpha (0.35f));
         g.setColour (dim);
         g.setFont (juce::FontOptions (13.0f));
-        g.drawText ("Audio in ingresso dalla DAW", 10, (int) (y + laneH) + 2, 260, 16, juce::Justification::left);
+        g.drawText ("Audio in ingresso dalla DAW", topLane.getX(), topLane.getBottom() + 1, 240, 16, juce::Justification::left);
+        g.drawText ("Audio in ingresso dalla DAW", bottomLane.getX(), bottomLane.getBottom() + 1, 240, 16, juce::Justification::left);
+        updateScrollBars();
         return;
     }
 
     const auto s = proc.getSession();
     if (s == nullptr) {
+        for (auto* sb : { &scrollTop, &scrollBottom }) sb->setEnabled (false);
+        for (auto* b : { &zinTop, &zoutTop, &zinBot, &zoutBot }) b->setEnabled (false);
         g.setColour (text);
         g.setFont (juce::FontOptions (20.0f));
         g.drawText (proc.isBusy() ? juce::String ("Analisi in corso...")
@@ -188,31 +259,33 @@ void TimelineView::paint (juce::Graphics& g)
                     getLocalBounds(), juce::Justification::centred);
         return;
     }
+    for (auto* sb : { &scrollTop, &scrollBottom }) sb->setEnabled (true);
+    for (auto* b : { &zinTop, &zoutTop, &zinBot, &zoutBot }) b->setEnabled (true);
     total = (double) juce::jmax (1L, s->output.ch.empty() ? s->source.length() : s->output.length());
 
     // Griglia sulla corsia quantizzata
     const auto& q = s->settings;
     const double step = s->output.sampleRate * 60.0 / q.bpm / q.stepsPerBeat;
-    if (step / (total * viewSize) * getWidth() > 4.0) {
-        for (auto k = (long long) std::floor ((xToSample (0) - q.gridOffset) / step);; ++k) {
+    if (step / (total * viewSize) * laneW() > 4.0) {
+        for (auto k = (long long) std::floor ((xToSample (laneX()) - q.gridOffset) / step);; ++k) {
             const float x = (float) sampleToX (q.gridOffset + (double) k * step);
-            if (x > (float) getWidth()) break;
+            if (x > (float) (laneX() + laneW())) break;
             const bool beat = ((k % q.stepsPerBeat) + q.stepsPerBeat) % q.stepsPerBeat == 0;
             g.setColour (line.withAlpha (beat ? 1.0f : 0.45f));
-            g.fillRect (x, bottomY, 1.0f, laneH);
+            g.fillRect (x, (float) bottomY, 1.0f, (float) laneHB);
         }
     }
 
-    if (! s->source.ch.empty()) wave (s->source.ch[0].data(), s->source.length(), topY, original);
-    if (! s->output.ch.empty()) wave (s->output.ch[0].data(), s->output.length(), bottomY, snapped.withAlpha (0.85f));
+    if (! s->source.ch.empty()) wave (s->source.ch[0].data(), s->source.length(), topY, laneH, original);
+    if (! s->output.ch.empty()) wave (s->output.ch[0].data(), s->output.length(), bottomY, laneHB, snapped.withAlpha (0.85f));
 
-    // Marcatori degli snap point sulla corsia originale (intensita' = opacita')
+    // Marcatori degli snap point sulla corsia originale (giallo, intensita' = opacita')
     for (const auto& p : s->points) {
         const float x = (float) sampleToX (p.sample);
-        if (x < -6.0f || x > (float) getWidth() + 6.0f) continue;
-        g.setColour (dim.withAlpha (0.35f + 0.65f * p.strength));
+        if (x < -6.0f || x > (float) (laneX() + laneW()) + 6.0f) continue;
+        g.setColour (early.withAlpha (0.55f + 0.45f * p.strength));
         juce::Path tri;
-        tri.addTriangle (x - 4.0f, topY + 2.0f, x + 4.0f, topY + 2.0f, x, topY + 10.0f);
+        tri.addTriangle (x - 5.0f, (float) topY + 2.0f, x + 5.0f, (float) topY + 2.0f, x, (float) topY + 13.0f);
         g.fillPath (tri);
     }
 
@@ -222,37 +295,38 @@ void TimelineView::paint (juce::Graphics& g)
         const double ms = (double) (seg.onsetSrc - seg.onsetDst) * 1000.0 / s->source.sampleRate;
         const auto colour = std::abs (ms) < 3.0 ? snapped : (ms < 0 ? early : late);
         g.setColour (colour);
-        g.fillRect (a, topY, 1.5f, laneH);
-        g.drawLine (a, topY + laneH, b, bottomY, 1.5f);
-        g.fillRect (b, bottomY, 1.5f, laneH);
+        g.fillRect (a, (float) topY, 1.5f, (float) laneH);
+        g.drawLine (a, (float) (topY + laneH), b, (float) bottomY, 1.5f);
+        g.fillRect (b, (float) bottomY, 1.5f, (float) laneHB);
     }
 
     // Fantasma durante il trascinamento
     if (drag == Drag::point && dragIndex >= 0 && dragIndex < (int) s->points.size()) {
         const float x = (float) sampleToX (dragGhostSample);
-        g.setColour (snapped);
+        g.setColour (early);
         juce::Path tri;
-        tri.addTriangle (x - 5.0f, topY + 1.0f, x + 5.0f, topY + 1.0f, x, topY + 13.0f);
+        tri.addTriangle (x - 6.0f, (float) topY + 1.0f, x + 6.0f, (float) topY + 1.0f, x, (float) topY + 15.0f);
         g.fillPath (tri);
-        g.drawLine (x, topY, x, topY + laneH, 1.0f);
+        g.drawLine (x, (float) topY, x, (float) (topY + laneH), 1.0f);
     } else if (drag == Drag::segment && dragIndex >= 0 && dragIndex < (int) s->segments.size()) {
         const auto& sg = s->segments[(size_t) dragIndex];
         const float a = (float) sampleToX (sg.onsetSrc);
         const float b = (float) sampleToX ((double) sg.onsetDst + (double) dragSegDelta);
         g.setColour (snapped.withAlpha (0.9f));
-        g.drawLine (a, topY + laneH, b, bottomY, 1.5f);
-        g.fillRect (b, bottomY, 1.5f, laneH);
+        g.drawLine (a, (float) (topY + laneH), b, (float) bottomY, 1.5f);
+        g.fillRect (b, (float) bottomY, 1.5f, (float) laneHB);
     }
 
     g.setColour (dim);
     g.setFont (juce::FontOptions (13.0f));
-    g.drawText ("Originale", 10, (int) (topY + laneH) + 2, 120, 16, juce::Justification::left);
-    g.drawText ("Quantizzata", 10, (int) bottomY - 18, 120, 16, juce::Justification::left);
+    g.drawText ("Originale", topLane.getX(), topLane.getBottom() + 1, 120, 16, juce::Justification::left);
+    g.drawText ("Quantizzata", bottomLane.getX(), bottomLane.getBottom() + 1, 120, 16, juce::Justification::left);
 
     if (proc.isPreviewing()) {
         g.setColour (text);
-        g.fillRect ((float) sampleToX (proc.getPreviewPosition()), 0.0f, 1.0f, h);
+        g.fillRect ((float) sampleToX (proc.getPreviewPosition()), (float) topY, 1.0f, (float) (bottomY + laneHB - topY));
     }
+    updateScrollBars();
 }
 
 void DragHandle::paint (juce::Graphics& g)
@@ -328,8 +402,10 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
         addAndMakeVisible (labels[i]);
     }
     setResizable (true, true);
-    setResizeLimits (1060, 560, 1800, 1100);
-    setSize (1160, 620);
+    const auto screen = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userBounds;
+    setSize (juce::jlimit (900, 2560, (int) (screen.getWidth() * 0.8)),
+             juce::jlimit (500, 1440, (int) (screen.getHeight() * 0.8)));
+    setResizeLimits (900, 500, 2560, 1440);
     startTimerHz (20);
 }
 
