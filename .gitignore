@@ -1,0 +1,7 @@
+build/
+build*/
+JUCE/
+.vs/
+*.user
+CMakeUserPresets.json
+build_ninja.bat
