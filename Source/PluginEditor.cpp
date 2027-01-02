@@ -403,9 +403,6 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
         "Sub-bass (<100Hz)", "Bassi (100-200Hz)", "Medi (200-4000Hz)", "Alti (>4000Hz)", "Griglia", "Giunzioni" };
     for (int i = 0; i < 11; ++i) {
         labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
-        addAndMakeVisible (labels[i]);
-    }
-        labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
         labels[i].setJustificationType (i < 5 ? juce::Justification::centred : juce::Justification::left);
         addAndMakeVisible (labels[i]);
     }
@@ -495,33 +492,49 @@ void QuantaudioEditor::resized()
     const int y = getHeight() - 208, w = getWidth() - 36;
     timeline.setBounds (18, 60, w, y - 72);
 
-    juce::Rectangle<int> tempo (18, y, (int) (w * 0.27f), 176), quant (18 + (int) (w * 0.28f), y, (int) (w * 0.42f), 176),
-                         join (18 + (int) (w * 0.71f), y, (int) (w * 0.29f), 176);
-    tempo.reduce (12, 8);
-    labels[0].setBounds (tempo.removeFromTop (18));
-    bpm.setBounds (tempo.removeFromTop (84));
-    sync.setBounds (tempo.removeFromTop (24));
-    detect.setBounds (tempo.removeFromBottom (30));
+    // 4 pannelli orizzontali per i controlli
+    juce::Rectangle<int> panel1 (18, y, (int) (w * 0.22f), 176),  // Tempo
+                         panel2 (18 + (int) (w * 0.23f), y, (int) (w * 0.28f), 176),  // Quantizzazione
+                         panel3 (18 + (int) (w * 0.52f), y, (int) (w * 0.23f), 176),  // Pesi banda
+                         panel4 (18 + (int) (w * 0.76f), y, (int) (w * 0.24f), 176); // Giunzioni
 
-    quant.reduce (12, 8);
-    auto row = quant.removeFromBottom (30);
-    labels[5].setBounds (row.removeFromLeft (60));
-    grid.setBounds (row.removeFromLeft (140));
-    row.removeFromLeft (16);
-    listen.setBounds (row);
-    juce::Slider* knobs[] = { &strength, &sensitivity, &shift };
-    const int kw = quant.getWidth() / 3;
+    // Pannello 1: Tempo
+    panel1.reduce (12, 8);
+    labels[0].setBounds (panel1.removeFromTop (18));
+    bpm.setBounds (panel1.removeFromTop (84));
+    sync.setBounds (panel1.removeFromTop (24));
+    detect.setBounds (panel1.removeFromBottom (30));
+
+    // Pannello 2: Quantizzazione
+    panel2.reduce (12, 8);
+    labels[9].setBounds (panel2.removeFromTop (18));
+    grid.setBounds (panel2.removeFromTop (80));
+    panel2.removeFromTop (16);
+    listen.setBounds (panel2.removeFromTop (30));
+    juce::Slider* quantKnobs[] = { &strength, &sensitivity, &shift };
+    const int qkw = panel2.getWidth() / 3;
     for (int i = 0; i < 3; ++i) {
-        auto col = quant.withX (quant.getX() + i * kw).withWidth (kw);
+        auto col = panel2.withX (panel2.getX() + i * qkw).withWidth (qkw);
         labels[i + 1].setBounds (col.removeFromTop (18));
-        knobs[i]->setBounds (col.reduced (0, 4));
+        quantKnobs[i]->setBounds (col.reduced (0, 4));
     }
 
-    join.reduce (12, 8);
-    labels[6].setBounds (join.removeFromTop (18));
-    mode.setBounds (join.removeFromTop (28));
-    join.removeFromTop (6);
-    fill.setBounds (join.removeFromTop (24));
-    labels[4].setBounds (join.removeFromTop (18));
-    xfade.setBounds (join);
+    // Pannello 3: Pesi banda
+    panel3.reduce (12, 8);
+    juce::Slider* bandKnobs[] = { &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh };
+    const int bkw = panel3.getWidth() / 4;
+    for (int i = 0; i < 4; ++i) {
+        auto col = panel3.withX (panel3.getX() + i * bkw).withWidth (bkw);
+        labels[i + 5].setBounds (col.removeFromTop (18));
+        bandKnobs[i]->setBounds (col.reduced (0, 4));
+    }
+
+    // Pannello 4: Giunzioni
+    panel4.reduce (12, 8);
+    labels[10].setBounds (panel4.removeFromTop (18));
+    mode.setBounds (panel4.removeFromTop (28));
+    panel4.removeFromTop (6);
+    fill.setBounds (panel4.removeFromTop (24));
+    labels[4].setBounds (panel4.removeFromTop (18));
+    xfade.setBounds (panel4);
 }
