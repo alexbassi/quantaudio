@@ -367,7 +367,9 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
         addAndMakeVisible (c);
     if (! pluginMode) {
         addAndMakeVisible (load);
+        addAndMakeVisible (analyzeAI);
         load.onClick = [this] { chooseFile (false); };
+        analyzeAI.onClick = [this] { proc.analyzeWithAI(); };
     } else {
         addAndMakeVisible (apply);
         apply.onClick = [this] { /*proc.setApplyEnabled (apply.getToggleState());*/ };
@@ -479,8 +481,9 @@ void QuantaudioEditor::resized()
     top.removeFromRight (24);
     top.removeFromLeft (180);
     play.setBounds (top.removeFromLeft (100)); top.removeFromLeft (8);
-    analyze.setBounds (top.removeFromLeft (100)); top.removeFromLeft (8);
-    quantize.setBounds (top.removeFromLeft (100));
+    analyze.setBounds (top.removeFromLeft (90)); top.removeFromLeft (8);
+    if (! pluginMode) { analyzeAI.setBounds (top.removeFromLeft (90)); top.removeFromLeft (8); }
+    quantize.setBounds (top.removeFromLeft (90));
     if (! pluginMode) { load.setBounds (top.removeFromLeft (110)); top.removeFromLeft (8); }
 
     const int y = getHeight() - 208, w = getWidth() - 36;

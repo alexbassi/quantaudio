@@ -245,6 +245,7 @@ void QuantaudioProcessor::loadFile (const juce::File& file)
     reader->read (&temp, 0, len, 0, true, chans > 1);
 
     auto s = std::make_shared<Session>();
+    s->sourcePath = file.getFullPathName();
     s->source.sampleRate = reader->sampleRate;
     for (int c = 0; c < chans; ++c)
         s->source.ch.emplace_back (temp.getReadPointer (c), temp.getReadPointer (c) + len);
@@ -268,6 +269,122 @@ void QuantaudioProcessor::analyze()
         recordBlocked = false;
         message = "Acquisizione attiva: avvia la riproduzione nella DAW.";
     }
+}
+
+void QuantaudioProcessor::analyzeWithAI()
+{
+    if (wrapperType != wrapperType_Standalone) { message = "AI analysis only available in standalone."; return; }
+    const auto current = getSession();
+    if (current == nullptr) { message = "Carica prima un file audio."; return; }
+    if (current->sourcePath.isEmpty()) { message = "Audio source path not available."; return; }
+
+    // Check if mmw.exe exists in the same directory as the executable
+    juce::File exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
+    juce::File mmw = exe.getSiblingFile ("mmw.exe");
+    if (! mmw.exists()) {
+        message = "mmw.exe non trovato. Usa Analisi classica.";
+        return;
+    }
+
+    // Create temporary JSON output path
+    juce::File tempJson = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                            .getChildFile ("quantaudio_ai_" + juce::String::toHexString (juce::Time::currentTimeMillis()) + ".json");
+
+    // Run mmw.exe as subprocess
+    juce::StringArray args;
+    args.add (mmw.getFullPathName());
+    args.add (current->sourcePath);
+    args.add (tempJson.getFullPathName());
+    args.add ("--min-bpm");
+    args.add (juce::String (60));
+    args.add ("--max-bpm");
+    args.add (juce::String (200));
+
+    message = "Analisi AI in corso...";
+    juce::ChildProcess child;
+    if (! child.start (args)) {
+        message = "Impossibile avviare mmw.exe.";
+        return;
+    }
+
+    // Wait for completion (blocking for now - should be async in production)
+    const int timeoutMs = 30000;  // 30 seconds
+    if (! child.waitForProcessToFinish (timeoutMs)) {
+        child.kill();
+        message = "Analisi AI timeout (>30s). Usa Analisi classica.";
+        return;
+    }
+
+    if (child.getExitCode() != 0) {
+        message = "Analisi AI fallita. Usa Analisi classica.";
+        return;
+    }
+
+    // Parse JSON output
+    juce::File jsonFile = tempJson;
+    if (! jsonFile.exists()) {
+        message = "Output AI non trovato. Usa Analisi classica.";
+        return;
+    }
+
+    juce::String jsonContent = jsonFile.loadFileAsString();
+    if (jsonContent.isEmpty()) {
+        message = "Output AI vuoto. Usa Analisi classica.";
+        return;
+    }
+
+    // Parse JSON using juce::var
+    juce::var json = juce::JSON::parse (jsonContent);
+    if (! json.isObject()) {
+        message = "Output AI non valido JSON. Usa Analisi classica.";
+        return;
+    }
+
+    auto* jsonObj = json.getDynamicObject();
+    if (jsonObj == nullptr) {
+        message = "Output AI non valido JSON. Usa Analisi classica.";
+        return;
+    }
+
+    // Extract BPM
+    juce::var bpmVar = json["bpm"];
+    double aiBpm = bpmVar.isDouble() || bpmVar.isInt() ? (double) bpmVar : 120.0;
+
+    // Extract snap points
+    juce::var snapPointsVar = json["snap_points"];
+    if (! snapPointsVar.isArray()) {
+        message = "Output AI snap_points non valido. Usa Analisi classica.";
+        return;
+    }
+
+    auto* snapArray = snapPointsVar.getArray();
+    std::vector<qa::SnapPoint> aiPoints;
+    if (snapArray != nullptr) {
+        for (auto& item : *snapArray) {
+            if (item.isObject()) {
+                juce::var sampleVar = item["sample"];
+                juce::var strengthVar = item["strength"];
+                long sample = sampleVar.isInt() || sampleVar.isInt64() ? static_cast<long> ((juce::int64) sampleVar) : 0;
+                float strength = strengthVar.isDouble() || strengthVar.isInt() ? static_cast<float> ((double) strengthVar) : 1.0f;
+                aiPoints.push_back ({ sample, strength });
+            }
+        }
+    }
+
+    // Apply AI results to session
+    auto s = std::make_shared<Session> ();
+    s->sourcePath = current->sourcePath;
+    s->source.sampleRate = current->source.sampleRate;
+    s->source.ch = current->source.ch;  // Copy audio data
+    s->points = aiPoints;
+    s->tempo.bpm = aiBpm;
+    s->tempo.confidence = 1.0;  // AI provides high confidence
+    s->stage = QaStage::analyzed;
+    publish (s);
+    message = juce::String ("Analisi AI completata: ") + juce::String ((int) aiPoints.size()) + " snap point, " + juce::String (aiBpm, 1) + " BPM";
+
+    // Clean up temp file
+    tempJson.deleteFile();
 }
 
 void QuantaudioProcessor::quantize()

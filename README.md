@@ -27,8 +27,13 @@ Nota: il download richiede che il workflow GitHub Actions sia configurato nel re
    - Clicca **Carica file** o trascina un file WAV/AIFF/FLAC nella finestra
    - La timeline mostra la forma d'onda nella corsia **Originale**
 
-2. **Analizza**
-   - Premi **Analizza**: il motore rileva gli onset (attacchi degli eventi) e calcola i **snap point**
+2. **Analizza** (classico o AI)
+   - **Analizza classica**: usa l'algoritmo SuperFlux per onset detection e autocorrelazione per BPM
+   - **Analizza AI** (solo standalone): usa Madmom (deep learning) per beat tracking più preciso
+     - Richiede `mmw.exe` nella stessa cartella di `Quantaudio.exe`
+     - Build di `mmw.exe`: vedi `ai/README.md`
+     - Se `mmw.exe` non è presente, il pulsante mostra un errore
+   - Il motore rileva gli onset e calcola i **snap point**
    - I snap point appaiono come triangoli gialli sulla corsia Originale
    - Il BPM viene stimato automaticamente (puoi correggerlo con la manopola **Tempo**)
    - Se il BPM è errato, clicca **Deduci BPM dalla traccia** per una nuova stima

@@ -7,6 +7,7 @@ enum class QaStage { acquired, analyzed, quantized };
 
 // Risultato immutabile di un'elaborazione: viene sostituito per intero, mai modificato.
 struct Session {
+    juce::String sourcePath;  // percorso del file originale (per AI analysis)
     qa::Audio source, output;
     qa::Onsets onsets;
     std::vector<qa::SnapPoint> points;
@@ -55,6 +56,7 @@ public:
 
     // Chiamate dall'interfaccia (message thread).
     void analyze();
+    void analyzeWithAI();
     void quantize();
     void loadFile (const juce::File&);
     bool exportWav (const juce::File&);
