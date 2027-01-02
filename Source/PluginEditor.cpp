@@ -507,16 +507,17 @@ void QuantaudioEditor::resized()
 
     // Pannello 2: Quantizzazione
     panel2.reduce (12, 8);
-    labels[9].setBounds (panel2.removeFromTop (18));
+    labels[9].setBounds (panel2.removeFromTop (18));  // Griglia
     grid.setBounds (panel2.removeFromTop (80));
     panel2.removeFromTop (16);
     listen.setBounds (panel2.removeFromTop (30));
+    panel2.removeFromTop (8);
     juce::Slider* quantKnobs[] = { &strength, &sensitivity, &shift };
     const int qkw = panel2.getWidth() / 3;
     for (int i = 0; i < 3; ++i) {
         auto col = panel2.withX (panel2.getX() + i * qkw).withWidth (qkw);
-        labels[i + 1].setBounds (col.removeFromTop (18));
-        quantKnobs[i]->setBounds (col.reduced (0, 4));
+        labels[i + 1].setBounds (col.removeFromTop (18));  // Intensità, Sensibilità, Sposta griglia
+        quantKnobs[i]->setBounds (col.reduced (4, 0));
     }
 
     // Pannello 3: Pesi banda
@@ -526,15 +527,17 @@ void QuantaudioEditor::resized()
     for (int i = 0; i < 4; ++i) {
         auto col = panel3.withX (panel3.getX() + i * bkw).withWidth (bkw);
         labels[i + 5].setBounds (col.removeFromTop (22));  // Etichetta sopra lo slider
+        col.removeFromTop (4);
         bandKnobs[i]->setBounds (col.reduced (4, 0));      // Slider con margine laterale
     }
 
     // Pannello 4: Giunzioni
     panel4.reduce (12, 8);
-    labels[10].setBounds (panel4.removeFromTop (18));
+    labels[10].setBounds (panel4.removeFromTop (18));  // Giunzioni
     mode.setBounds (panel4.removeFromTop (28));
-    panel4.removeFromTop (6);
+    panel4.removeFromTop (8);
     fill.setBounds (panel4.removeFromTop (24));
-    labels[4].setBounds (panel4.removeFromTop (18));
-    xfade.setBounds (panel4);
+    panel4.removeFromTop (8);
+    labels[4].setBounds (panel4.removeFromTop (18));  // Crossfade
+    xfade.setBounds (panel4.reduced (4, 0));
 }
