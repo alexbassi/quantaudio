@@ -383,7 +383,7 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     play.onClick = [this] { proc.togglePreview(); };
     detect.onClick = [this] { proc.detectBpm(); };
 
-    for (auto* s : { &bpm, &strength, &shift, &xfade, &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh }) {
+    for (auto* s : { &bpm, &strength, &sensitivity, &shift, &xfade, &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh }) {
         s->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         s->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 20);
         addAndMakeVisible (s);
@@ -392,7 +392,7 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     mode.addItemList (p.params.getParameter ("mode")->getAllValueStrings(), 1);
 
     const std::pair<const char*, juce::Slider*> sl[] = { { "bpm", &bpm }, { "strength", &strength },
-        { "shift", &shift }, { "xfade", &xfade },
+        { "sensitivity", &sensitivity }, { "shift", &shift }, { "xfade", &xfade },
         { "bandWeightSub", &bandWeightSub }, { "bandWeightLow", &bandWeightLow },
         { "bandWeightMid", &bandWeightMid }, { "bandWeightHigh", &bandWeightHigh } };
     for (auto& s : sl) sliders.push_back (std::make_unique<APVTS::SliderAttachment> (p.params, s.first, *s.second));
@@ -401,9 +401,9 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "grid", grid));
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "mode", mode));
 
-    const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sposta griglia ms", "Crossfade ms",
+    const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sensibilit\xc3\xa0 picking %", "Sposta griglia ms", "Crossfade ms",
         "Sub-bass", "Bassi", "Medi", "Alti", "Griglia", "Giunzioni", "Pesi banda" };
-    for (int i = 0; i < 11; ++i) {
+    for (int i = 0; i < 12; ++i) {
         labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
         labels[i].setJustificationType (i < 5 ? juce::Justification::centred : juce::Justification::left);
         addAndMakeVisible (labels[i]);
@@ -512,40 +512,40 @@ void QuantaudioEditor::resized()
 
     // Pannello 2: Quantizzazione
     panel2.reduce (12, 8);
-    labels[8].setBounds (panel2.removeFromTop (18));  // Griglia
+    labels[9].setBounds (panel2.removeFromTop (18));  // Griglia
     // Combo box centrata con larghezza fissa
     int gridWidth = 120;
     juce::Rectangle<int> gridRect = panel2.removeFromTop (28).withWidth (gridWidth).withX (panel2.getX() + (panel2.getWidth() - gridWidth) / 2);
     grid.setBounds (gridRect);
     panel2.removeFromTop (12);
-    juce::Slider* quantKnobs[] = { &strength, &shift };
-    const int qkw = panel2.getWidth() / 2;
-    for (int i = 0; i < 2; ++i) {
+    juce::Slider* quantKnobs[] = { &strength, &sensitivity, &shift };
+    const int qkw = panel2.getWidth() / 3;  // 3 slider ora
+    for (int i = 0; i < 3; ++i) {
         auto col = panel2.withX (panel2.getX() + i * qkw).withWidth (qkw);
-        labels[i + 1].setBounds (col.removeFromTop (18));
+        labels[i + 1].setBounds (col.removeFromTop (18));  // Intensità (1), Sensibilità (2), Sposta griglia (3)
         quantKnobs[i]->setBounds (col.reduced (8, 0));
     }
 
     // Pannello 3: Pesi banda
     panel3.reduce (12, 8);
-    labels[10].setBounds (panel3.removeFromTop (18));  // "Pesi banda"
+    labels[11].setBounds (panel3.removeFromTop (18));  // "Pesi banda"
     panel3.removeFromTop (8);
     juce::Slider* bandKnobs[] = { &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh };
     const int bkw = panel3.getWidth() / 4;
     for (int i = 0; i < 4; ++i) {
         auto col = panel3.withX (panel3.getX() + i * bkw).withWidth (bkw);
-        labels[i + 4].setBounds (col.removeFromTop (22));  // Etichetta sopra lo slider
+        labels[i + 5].setBounds (col.removeFromTop (22));  // Etichetta sopra lo slider
         col.removeFromTop (4);
         bandKnobs[i]->setBounds (col.reduced (4, 0));      // Slider con margine laterale
     }
 
     // Pannello 4: Giunzioni
     panel4.reduce (12, 8);
-    labels[9].setBounds (panel4.removeFromTop (18));  // Giunzioni
+    labels[10].setBounds (panel4.removeFromTop (18));  // Giunzioni
     mode.setBounds (panel4.removeFromTop (28));
     panel4.removeFromTop (8);
     fill.setBounds (panel4.removeFromTop (24));
     panel4.removeFromTop (8);
-    labels[3].setBounds (panel4.removeFromTop (18));  // Crossfade
+    labels[4].setBounds (panel4.removeFromTop (18));  // Crossfade
     xfade.setBounds (panel4.reduced (4, 0));
 }

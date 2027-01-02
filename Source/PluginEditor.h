@@ -98,9 +98,9 @@ private:
                      analyze { "Analizza" }, analyzeAI { "Analizza AI" }, quantize { "Quantizza" };
     juce::ToggleButton fill { "Riempi i vuoti" }, listen { "Ascolta quantizzato" },
                      apply { "Applica" };
-    juce::Slider bpm, strength, shift, xfade, bandWeightSub, bandWeightLow, bandWeightMid, bandWeightHigh;
+    juce::Slider bpm, strength, sensitivity, shift, xfade, bandWeightSub, bandWeightLow, bandWeightMid, bandWeightHigh;
     juce::ComboBox grid, mode;
-    juce::Label labels[11];
+    juce::Label labels[12];
 
     using APVTS = juce::AudioProcessorValueTreeState;
     std::vector<std::unique_ptr<APVTS::SliderAttachment>> sliders;
