@@ -25,9 +25,8 @@ juce_add_plugin(Quantaudio
     COMPANY_NAME "Quantaudio"
     PLUGIN_MANUFACTURER_CODE Qtau
     PLUGIN_CODE Qnt1
-    FORMATS VST3 Standalone
+    FORMATS Standalone
     PRODUCT_NAME "Quantaudio"
-    VST3_CATEGORIES Fx Tools
     NEEDS_MIDI_INPUT FALSE
     MICROPHONE_PERMISSION_ENABLED TRUE)
 

@@ -1,10 +1,10 @@
 # Quantaudio
 
-Quantizzatore audio (VST3 + applicazione standalone) scritto in C++17 con JUCE 8.
+Quantizzatore audio standalone scritto in C++17 con JUCE 8.
 
 ## Compilare
 **Windows:** installa Visual Studio 2022 (C++ desktop), CMake e Git, poi esegui `build_windows.bat`.
-La prima volta scarica JUCE. Copia `Quantaudio.vst3` in `C:\Program Files\Common Files\VST3`.
+La prima volta scarica JUCE. L'output è `Quantaudio.exe` nella cartella `build-ninja\Quantaudio_artefacts\Release\Standalone`.
 
 **Senza compilatore:** carica il progetto su un repository GitHub: l'azione `build` produce
 i binari Windows scaricabili dalla scheda *Actions*.
@@ -12,36 +12,23 @@ i binari Windows scaricabili dalla scheda *Actions*.
 **macOS / Linux:** `cmake -S . -B build && cmake --build build --config Release`
 
 ## Uso
-### Cubase
-1. Inserisci Quantaudio come insert sulla traccia.
-2. Premi **Analizza** e avvia la riproduzione: il plugin accumula l'audio della DAW
-   (i buffer passano inalterati) per tutta la riproduzione o la selezione; fermala.
-   A fine acquisizione parte l'analisi di onset e snap point.
-3. Sistemati gli snap point nella timeline, poi premi **Quantizza**.
-4. Regola griglia, intensità, sensibilità e giunzioni; correggi i segmenti trascinandoli.
-   In riproduzione senti la versione quantizzata (interruttore **Ascolta quantizzato** per l'A/B).
-5. Premi **Applica**: da quel momento il plugin sostituisce l'audio in ingresso con quello
-   quantizzato, allineato alla posizione della traccia. Per stamparlo in modo definitivo
-   usa la funzione di bounce/export della DAW.
-   In alternativa **Trascina nel progetto** o **Esporta WAV**.
-
-Nella timeline puoi trascinare gli snap point (triangoli sulla corsia Originale) e le linee
-di giunzione dei segmenti (corsia Quantizzata) per correggere manualmente il risultato.
-
-L'audio registrato non viene salvato nel progetto: esporta prima di chiudere.
-
-### Audacity
-Audacity non fornisce in modo affidabile posizione e tempo ai plugin, quindi:
-esporta la traccia in WAV, apri Quantaudio (menu Effetti, o lo standalone), carica il file
-o trascinalo nella finestra, **Analizza**, sistema gli snap point, **Quantizza**,
-**Esporta WAV** e reimporta.
-Non premere "Applica" sull'effetto: il lavoro passa dal file.
+1. Carica un file audio (WAV, AIFF, FLAC) tramite il pulsante **Carica file** o trascinandolo nella finestra.
+2. Premi **Analizza**: il motore rileva gli onset e calcola i punti di aggancio (snap point).
+3. Modifica manualmente gli snap point nella timeline (triangoli sulla corsia Originale).
+4. Premi **Quantizza**: il motore porta i punti sulla griglia, segmenta l'audio e renderizza.
+5. Regola griglia, intensità, sensibilità e giunzioni; correggi i segmenti trascinandoli.
+6. Ascolta il risultato con **Anteprima** (interruttore **Ascolta quantizzato** per l'A/B).
+7. Esporta il file quantizzato con **Esporta WAV** o trascinalo nel progetto (handle in alto a destra).
 
 ### Linea del tempo
-Rotellina = zoom, trascinamento = scorrimento, doppio clic sulla corsia **Originale** =
-aggiunge o rimuove uno snap point. Fili gialli: colpo in anticipo; rosa: in ritardo.
-Trascina uno snap point o la linea di un segmento per spostarlo manualmente.
-La modifica manuale dei punti si perde se cambi la sensibilità.
+- **Rotellina** = zoom sulla posizione del cursore
+- **Trascinamento** = scorrimento della vista
+- **Scrollbar** orizzontali sotto ogni corsia per navigare
+- **Pulsanti + / −** in alto a destra di ogni corsia per lo zoom
+- **Doppio clic** sulla corsia **Originale** = aggiunge o rimuove uno snap point
+- Fili gialli = colpo in anticipo; rosa = in ritardo
+- Trascina uno snap point o la linea di un segmento per spostarlo manualmente
+- La modifica manuale dei punti si perde se cambi la sensibilità
 
 ## Come funziona
 1. **Onset detection SuperFlux** (Böck e Widmer, 2013), normalizzata per bande, con soglia
@@ -56,42 +43,20 @@ La modifica manuale dei punti si perde se cambi la sensibilità.
    - *Elastico*: WSOLA allunga o accorcia il corpo di ogni segmento, lasciando intatto l'attacco.
      Niente vuoti; adatto a note tenute, voce e basso.
 
-## Stato dell'implementazione VST3 (congelata)
-
-**Lo sviluppo del plugin VST3 è congelato**: le API VST3 standard non offrono
-l'accesso alle informazioni che servirebbero per un workflow di editing vero e proprio,
-e il supporto ARA 2 non è al momento verificabile. Lo sviluppo si concentra sulla
-**versione standalone**, che offre lo stesso workflow completo su file audio.
-
-Le limitazioni note del plugin VST3 (resta nel codice solo a scopo di riferimento):
-
-- **Nessuna selezione/accesso alla traccia**: il plugin riceve solo i buffer audio che la
-  DAW gli passa in `processBlock`. Non può sapere quale porzione della traccia è
-  selezionata, né accedere a clip ed eventi. Ciò che arriva è ciò che viene elaborato.
-- **Nessun controllo del trasporto**: il plugin non può avviare o fermare la riproduzione
-  della DAW. **Analizza** arma l'acquisizione e l'audio viene registrato quando la DAW
-  lo fa passare (playback oppure render offline su selezione).
-- **Applica dipendente dall'host**: la sostituzione dell'audio in ingresso con quello
-  quantizzato richiede che la DAW riporti la posizione in campioni (playhead) e che il
-  rendering avvenga a frequenza di campionamento uguale a quella host. In render offline
-  il risultato va verificato con un bounce di prova.
-- **Stato non persistente**: la sessione audio (audio acquisito, snap point, segmenti)
-  non viene salvata nel progetto: solo i parametri APVTS sopravvivono al reload.
-
 ## Limiti di questa versione (0.1)
 - Tempo costante; il BPM stimato può sbagliare (es. 2/3 o doppio) con esecuzioni molto imprecise
   o materiale poco ritmico: in quel caso impostalo a mano.
 - Un colpo sbagliato di oltre mezzo passo di griglia va sulla linea sbagliata: usa 1/8 o 1/4.
 - Massimo 5 minuti, mono o stereo, una traccia per volta (nessuna quantizzazione di gruppo
   multimicrofono). Export a 24 bit.
+- Quando trascini il file quantizzato in una DAW, allinealo manualmente alla traccia di riferimento
+  (click track) — il file inizia al campione 0 ma la griglia potrebbe non coincidere con l'inizio
+  del file.
 
 ## Sviluppi possibili
-**ARA 2** — se un domani si vorrà riattivare il plugin in Cubase Pro: accesso a
-selezioni, clip ed eventi audio, posing preciso degli snap point sugli eventi,
-scrittura del risultato direttamente sulla traccia. Da validare su una versione di
-Cubase con supporto ARA.
-Poi: beat tracking a tempo variabile (programmazione dinamica di Ellis, o reti neurali),
-time-stretch Rubber Band, gruppi multitraccia.
+Beat tracking a tempo variabile (programmazione dinamica di Ellis, o reti neurali),
+time-stretch Rubber Band, gruppi multitraccia, padding di allineamento export per
+trascinamento perfetto nella DAW.
 
 ## Licenza
-JUCE è AGPLv3 oppure commerciale: per distribuire il plugin a codice chiuso serve la licenza JUCE.
+JUCE è AGPLv3 oppure commerciale: per distribuire a codice chiuso serve la licenza JUCE.
