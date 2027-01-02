@@ -381,7 +381,7 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     play.onClick = [this] { proc.togglePreview(); };
     detect.onClick = [this] { proc.detectBpm(); };
 
-    for (auto* s : { &bpm, &strength, &sensitivity, &shift, &xfade }) {
+    for (auto* s : { &bpm, &strength, &sensitivity, &shift, &xfade, &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh }) {
         s->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         s->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 20);
         addAndMakeVisible (s);
@@ -390,15 +390,21 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     mode.addItemList (p.params.getParameter ("mode")->getAllValueStrings(), 1);
 
     const std::pair<const char*, juce::Slider*> sl[] = { { "bpm", &bpm }, { "strength", &strength },
-        { "sensitivity", &sensitivity }, { "shift", &shift }, { "xfade", &xfade } };
+        { "sensitivity", &sensitivity }, { "shift", &shift }, { "xfade", &xfade },
+        { "bandWeightSub", &bandWeightSub }, { "bandWeightLow", &bandWeightLow },
+        { "bandWeightMid", &bandWeightMid }, { "bandWeightHigh", &bandWeightHigh } };
     for (auto& s : sl) sliders.push_back (std::make_unique<APVTS::SliderAttachment> (p.params, s.first, *s.second));
     const std::pair<const char*, juce::Button*> bt[] = { { "hostSync", &sync }, { "fill", &fill }, { "listen", &listen } };
     for (auto& b : bt) buttons.push_back (std::make_unique<APVTS::ButtonAttachment> (p.params, b.first, *b.second));
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "grid", grid));
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "mode", mode));
 
-    const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sensibilit\xc3\xa0 %", "Sposta griglia ms", "Crossfade ms", "Griglia", "Giunzioni" };
-    for (int i = 0; i < 7; ++i) {
+    const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sensibilit\xc3\xa0 %", "Sposta griglia ms", "Crossfade ms",
+        "Sub-bass (<100Hz)", "Bassi (100-200Hz)", "Medi (200-4000Hz)", "Alti (>4000Hz)", "Griglia", "Giunzioni" };
+    for (int i = 0; i < 11; ++i) {
+        labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
+        addAndMakeVisible (labels[i]);
+    }
         labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
         labels[i].setJustificationType (i < 5 ? juce::Justification::centred : juce::Justification::left);
         addAndMakeVisible (labels[i]);

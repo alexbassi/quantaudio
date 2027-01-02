@@ -22,6 +22,11 @@ APVTS::ParameterLayout QuantaudioProcessor::createLayout()
     l.add (std::make_unique<C> (id ("mode"), "Giunzioni", juce::StringArray { "Taglia e sposta", "Elastico (stretch)" }, 0));
     l.add (std::make_unique<B> (id ("fill"), "Riempi i vuoti", true));
     l.add (std::make_unique<B> (id ("listen"), "Ascolta quantizzato", true));
+    // Band weights for onset detection
+    l.add (std::make_unique<F> (id ("bandWeightSub"), "Sub-bass (<100Hz)", juce::NormalisableRange<float> (0.0f, 5.0f, 0.1f), 3.0f));
+    l.add (std::make_unique<F> (id ("bandWeightLow"), "Bassi (100-200Hz)", juce::NormalisableRange<float> (0.0f, 5.0f, 0.1f), 2.5f));
+    l.add (std::make_unique<F> (id ("bandWeightMid"), "Medi (200-4000Hz)", juce::NormalisableRange<float> (0.0f, 5.0f, 0.1f), 1.0f));
+    l.add (std::make_unique<F> (id ("bandWeightHigh"), "Alti (>4000Hz)", juce::NormalisableRange<float> (0.0f, 5.0f, 0.1f), 0.5f));
     return l;
 }
 
@@ -160,6 +165,11 @@ qa::Settings QuantaudioProcessor::readSettings (const Session& s) const
     q.crossfadeMs = v ("xfade");
     q.fillGaps = v ("fill") > 0.5;
     q.mode = v ("mode") > 0.5 ? qa::JoinMode::Elastic : qa::JoinMode::Slice;
+    // Band weights for onset detection
+    q.bandWeightSub = v ("bandWeightSub");
+    q.bandWeightLow = v ("bandWeightLow");
+    q.bandWeightMid = v ("bandWeightMid");
+    q.bandWeightHigh = v ("bandWeightHigh");
     // Con la posizione host la griglia coincide con quella della DAW, altrimenti si stima la fase.
     const double sr = s.source.sampleRate;
     q.gridOffset = s.hasHostPosition ? -s.hostPpq * sr * 60.0 / q.bpm
@@ -185,7 +195,7 @@ void QuantaudioProcessor::submit (std::shared_ptr<Session> s, bool analyse, bool
     const int id = ++generation;
     ++jobs;
     pool.addJob ([this, s, analyse, repick, render, sensitivity, settings, needOffset, shift, id]() mutable {
-        if (analyse) s->onsets = qa::computeOnsets (s->source);
+        if (analyse) s->onsets = qa::computeOnsets (s->source, settings);
         if (analyse || repick) {
             s->points = qa::pickSnapPoints (s->source, s->onsets, sensitivity);
             s->tempo = qa::estimateTempo (s->onsets, s->points, s->source.sampleRate);

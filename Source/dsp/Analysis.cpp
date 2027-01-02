@@ -60,7 +60,7 @@ long refine (const std::vector<float>& x, long centre, double sr)
 }
 } // namespace
 
-Onsets computeOnsets (const Audio& a)
+Onsets computeOnsets (const Audio& a, const Settings& settings)
 {
     Onsets out;
     const size_t N = a.sampleRate > 64000 ? 2048 : 1024, hop = N / 4, bins = N / 2;
@@ -87,23 +87,24 @@ Onsets computeOnsets (const Audio& a)
             cur[k] = std::log10 (1.0f + 1000.0f * std::abs (buf[k]) / (float) (N / 4));
 
         const auto& prev = history[(f + 1) % 3];  // frame f-2
-        // Media per banda (bassi, medi, alti): senza questa normalizzazione i suoni a banda
-        // larga (hi-hat) coprono la cassa, che occupa pochissimi bin.
-        float flux[3] = { 0, 0, 0 };
-        int count[3] = { 0, 0, 0 };
+        // Media per banda (sub-bass, bassi, medi, alti): pesi configurabili
+        float flux[4] = { 0, 0, 0, 0 };
+        int count[4] = { 0, 0, 0, 0 };
         for (size_t k = 0; k < bins; ++k) {
             // Il filtro di massimo sopprime i falsi onset dovuti a vibrato e glissandi.
             float ref = prev[k];
             if (k > 0) ref = std::max (ref, prev[k - 1]);
             if (k + 1 < bins) ref = std::max (ref, prev[k + 1]);
             const double hz = (double) k * a.sampleRate / (double) N;
-            const int band = hz < 200.0 ? 0 : hz < 4000.0 ? 1 : 2;
+            const int band = hz < 100.0 ? 0 : hz < 200.0 ? 1 : hz < 4000.0 ? 2 : 3;
             flux[band] += std::max (0.0f, cur[k] - ref);
             ++count[band];
         }
-        out.envelope[f] = 1.5f * flux[0] / (float) std::max (1, count[0])
-                        + flux[1] / (float) std::max (1, count[1])
-                        + flux[2] / (float) std::max (1, count[2]);
+        // Usa i pesi configurabili dalle Settings
+        out.envelope[f] = (float) settings.bandWeightSub * flux[0] / (float) std::max (1, count[0])
+                        + (float) settings.bandWeightLow * flux[1] / (float) std::max (1, count[1])
+                        + (float) settings.bandWeightMid * flux[2] / (float) std::max (1, count[2])
+                        + (float) settings.bandWeightHigh * flux[3] / (float) std::max (1, count[3]);
     }
     return out;
 }

@@ -20,7 +20,7 @@ int main()
             for (auto& c : a.ch)
                 c[(size_t) (pos + n)] += (float) (std::exp (-n / 900.0) * (0.7 * std::sin (n * 0.012) + 0.2 * (std::rand() / (double) RAND_MAX - 0.5)));
     }
-    const auto on = qa::computeOnsets (a);
+    const auto on = qa::computeOnsets (a, qa::Settings{});
     const auto pts = qa::pickSnapPoints (a, on, 0.5);
     const auto tempo = qa::estimateTempo (on, pts, sr);
     std::printf ("snap point: %zu, BPM stimati: %.1f (coerenza %.2f)\n", pts.size(), tempo.bpm, tempo.confidence);
@@ -33,7 +33,7 @@ int main()
             s.bpm = bpm; s.stepsPerBeat = 1; s.fillGaps = fill; s.mode = mode;
             const auto seg = qa::planSegments (a.length(), pts, sr, s);
             const auto out = qa::render (a, seg, s);
-            const auto after = qa::pickSnapPoints (out, qa::computeOnsets (out), 0.5);
+            const auto after = qa::pickSnapPoints (out, qa::computeOnsets (out, qa::Settings{}), 0.5);
             double worst = 0;
             for (const auto& p : after)
                 worst = std::max (worst, std::abs (p.sample - std::round (p.sample / beat) * beat) / sr * 1000);
@@ -56,7 +56,7 @@ int main()
                 m.ch[0][(size_t) (pos + n)] += (float) (std::exp (-n / 1500.0)
                     * (i % 2 == 0 ? 0.85 * std::sin (n * 0.011) : 0.45 * (2.0 * std::rand() / RAND_MAX - 1)));
         }
-        const auto found = qa::pickSnapPoints (m, qa::computeOnsets (m), 0.5);
+        const auto found = qa::pickSnapPoints (m, qa::computeOnsets (m, qa::Settings{}), 0.5);
         std::printf ("cassa + hi-hat: %zu punti su 24\n", found.size());
         CHECK (found.size() == 24);
     }
