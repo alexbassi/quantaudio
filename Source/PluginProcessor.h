@@ -5,6 +5,47 @@
 
 enum class QaStage { acquired, analyzed, quantized };
 
+class DebugLogger
+{
+public:
+    static DebugLogger& getInstance()
+    {
+        static DebugLogger instance;
+        return instance;
+    }
+
+    void setEnabled (bool enabled)
+    {
+        if (enabled && ! logger)
+        {
+            auto logFile = juce::File::getSpecialLocation (juce::File::userDesktopDirectory)
+                           .getChildFile ("quantaudio_debug.log");
+            logger = std::make_unique<juce::FileLogger> (logFile, "Quantaudio Debug Log");
+            juce::Logger::setCurrentLogger (logger.get());
+            log ("=== Quantaudio Debug Mode Enabled ===");
+        }
+        else if (! enabled && logger)
+        {
+            log ("=== Quantaudio Debug Mode Disabled ===");
+            juce::Logger::setCurrentLogger (nullptr);
+            logger.reset();
+        }
+    }
+
+    bool isEnabled() const { return logger != nullptr; }
+
+    void log (const juce::String& message)
+    {
+        if (logger)
+            logger->logMessage (message);
+    }
+
+private:
+    DebugLogger() = default;
+    std::unique_ptr<juce::FileLogger> logger;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DebugLogger)
+};
+
 // Risultato immutabile di un'elaborazione: viene sostituito per intero, mai modificato.
 struct Session {
     juce::String sourcePath;  // percorso del file originale (per AI analysis)
@@ -24,6 +65,30 @@ struct Session {
 class QuantaudioProcessor : public juce::AudioProcessor, private juce::Timer
 {
 public:
+    static bool parseCommandLineArgs()
+    {
+        juce::StringArray args = juce::JUCEApplicationBase::getCommandLineParameterArray();
+        bool debugMode = false;
+        for (const auto& arg : args)
+        {
+            if (arg == "--debug" || arg == "-d")
+            {
+                debugMode = true;
+                break;
+            }
+        }
+        if (debugMode)
+            DebugLogger::getInstance().setEnabled (true);
+        return debugMode;
+    }
+
+    static bool isDebugMode() { return DebugLogger::getInstance().isEnabled(); }
+
+    static void logDebug (const juce::String& message)
+    {
+        DebugLogger::getInstance().log (message);
+    }
+
     QuantaudioProcessor();
     ~QuantaudioProcessor() override;
 

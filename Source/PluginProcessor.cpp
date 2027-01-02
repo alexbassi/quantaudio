@@ -34,6 +34,9 @@ QuantaudioProcessor::QuantaudioProcessor()
                                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
       params (*this, nullptr, "STATE", createLayout())
 {
+    parseCommandLineArgs();  // Check for --debug flag
+    if (isDebugMode())
+        logDebug ("QuantaudioProcessor initialized in debug mode");
     startTimerHz (10);
 }
 
@@ -193,25 +196,57 @@ void QuantaudioProcessor::submit (std::shared_ptr<Session> s, bool analyse, bool
     const double shift = params.getRawParameterValue ("shift")->load() * 0.001;
     const int id = ++generation;
     ++jobs;
-    pool.addJob ([this, s, analyse, repick, render, sensitivity, settings, needOffset, shift, id]() mutable {
-        if (analyse) s->onsets = qa::computeOnsets (s->source, settings);
+
+    if (isDebugMode())
+    {
+        logDebug ("=== Submit called ===");
+        logDebug ("analyse: " + juce::String (analyse ? "true" : "false") + ", repick: " + juce::String (repick ? "true" : "false") + ", render: " + juce::String (render ? "true" : "false"));
+        logDebug ("Settings: BPM=" + juce::String (settings.bpm) + ", strength=" + juce::String (settings.strength));
+        logDebug ("Band weights: sub=" + juce::String (settings.bandWeightSub) + ", low=" + juce::String (settings.bandWeightLow) +
+                  ", mid=" + juce::String (settings.bandWeightMid) + ", high=" + juce::String (settings.bandWeightHigh));
+        logDebug ("Grid: stepsPerBeat=" + juce::String (settings.stepsPerBeat) + ", gridOffset=" + juce::String (settings.gridOffset));
+        logDebug ("Junctions: mode=" + juce::String (settings.mode == qa::JoinMode::Elastic ? "Elastic" : "Slice") +
+                  ", fillGaps=" + juce::String (settings.fillGaps ? "true" : "false") + ", crossfadeMs=" + juce::String (settings.crossfadeMs));
+    }
+
+    bool debugEnabled = isDebugMode();  // Capture this flag for the lambda
+    pool.addJob ([this, s, analyse, repick, render, sensitivity, settings, needOffset, shift, id, debugEnabled]() mutable {
+        if (analyse) {
+            s->onsets = qa::computeOnsets (s->source, settings);
+            if (debugEnabled)
+                DebugLogger::getInstance().log ("Onsets detected: " + juce::String (s->onsets.envelope.size()) + " envelope frames, rate: " + juce::String (s->onsets.envRate));
+        }
         if (analyse || repick) {
             s->points = qa::pickSnapPoints (s->source, s->onsets, sensitivity);
             s->tempo = qa::estimateTempo (s->onsets, s->points, s->source.sampleRate);
+            if (debugEnabled) {
+                DebugLogger::getInstance().log ("Snap points picked: " + juce::String (s->points.size()) + " points");
+                DebugLogger::getInstance().log ("Estimated tempo: " + juce::String (s->tempo.bpm, 2) + " BPM, confidence: " + juce::String (s->tempo.confidence, 2));
+            }
         }
         if (analyse) s->stage = QaStage::analyzed;
         if (render) {
             if (needOffset && ! s->hasHostPosition) {
                 settings.gridOffset = qa::estimateGridOffset (s->points, settings.bpm, s->source.sampleRate);
+                if (debugEnabled)
+                    DebugLogger::getInstance().log ("Estimated grid offset: " + juce::String (settings.gridOffset) + " samples");
                 settings.gridOffset = qa::alignGridToFirstSnap (s->points, settings.bpm, s->source.sampleRate, settings.gridOffset);
+                if (debugEnabled)
+                    DebugLogger::getInstance().log ("Aligned grid offset to first snap: " + juce::String (settings.gridOffset) + " samples");
                 settings.gridOffset += shift * s->source.sampleRate;
+                if (debugEnabled)
+                    DebugLogger::getInstance().log ("Final grid offset after shift: " + juce::String (settings.gridOffset) + " samples");
             }
             s->settings = settings;
             s->segments = qa::planSegments (s->source.length(), s->points, s->source.sampleRate, settings);
+            if (debugEnabled)
+                DebugLogger::getInstance().log ("Segments planned: " + juce::String (s->segments.size()) + " segments");
             for (const auto& mv : s->segDelta)                // scostamenti manuali dell'utente
                 for (auto& g : s->segments)
                     if (g.onsetSrc == mv.first) { g.dstStart += mv.second; g.onsetDst += mv.second; }
             s->output = qa::render (s->source, s->segments, settings);
+            if (debugEnabled)
+                DebugLogger::getInstance().log ("Render complete. Output length: " + juce::String (s->output.length()) + " samples");
             s->stage = QaStage::quantized;
         }
         if (id == generation.load()) publish (s);
