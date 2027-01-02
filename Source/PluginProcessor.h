@@ -18,11 +18,13 @@ public:
     {
         if (enabled && ! logger)
         {
-            auto logFile = juce::File::getSpecialLocation (juce::File::userDesktopDirectory)
+            auto logFile = juce::File::getSpecialLocation (juce::File::currentExecutableFile)
+                           .getParentDirectory()
                            .getChildFile ("quantaudio_debug.log");
             logger = std::make_unique<juce::FileLogger> (logFile, "Quantaudio Debug Log");
             juce::Logger::setCurrentLogger (logger.get());
             log ("=== Quantaudio Debug Mode Enabled ===");
+            log ("Log file: " + logFile.getFullPathName());
         }
         else if (! enabled && logger)
         {
