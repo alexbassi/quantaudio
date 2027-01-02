@@ -468,11 +468,12 @@ void QuantaudioEditor::paint (juce::Graphics& g)
 
     g.setColour (panel);
     const int y = getHeight() - 208, w = getWidth() - 36;
-    // 4 pannelli orizzontali - offset cumulativi corretti
+    const int gap = 8;  // Margini tra pannelli
+    // 4 pannelli orizzontali - offset cumulativi con margini
     g.fillRoundedRectangle (18.0f, (float) y, w * 0.18f, 176.0f, 10.0f);  // Tempo: 0-18%
-    g.fillRoundedRectangle (18.0f + w * 0.18f, (float) y, w * 0.34f, 176.0f, 10.0f);  // Quantizzazione: 18-52%
-    g.fillRoundedRectangle (18.0f + w * 0.52f, (float) y, w * 0.23f, 176.0f, 10.0f);  // Pesi banda: 52-75%
-    g.fillRoundedRectangle (18.0f + w * 0.75f, (float) y, w * 0.25f, 176.0f, 10.0f);  // Giunzioni: 75-100%
+    g.fillRoundedRectangle (18.0f + w * 0.18f + gap, (float) y, w * 0.34f - gap, 176.0f, 10.0f);  // Quantizzazione: 18-52%
+    g.fillRoundedRectangle (18.0f + w * 0.52f + gap, (float) y, w * 0.23f - gap, 176.0f, 10.0f);  // Pesi banda: 52-75%
+    g.fillRoundedRectangle (18.0f + w * 0.75f + gap, (float) y, w * 0.25f, 176.0f, 10.0f);  // Giunzioni: 75-100%
 }
 
 void QuantaudioEditor::resized()
@@ -496,10 +497,11 @@ void QuantaudioEditor::resized()
     timeline.setBounds (18, 60, w, y - 72);
 
     // 4 pannelli orizzontali per i controlli - offset cumulativi sincronizzati con paint()
+    const int gap = 8;  // Margine tra pannelli
     juce::Rectangle<int> panel1 (18, y, (int) (w * 0.18f), 176),  // Tempo: 0-18%
-                         panel2 (18 + (int) (w * 0.18f), y, (int) (w * 0.34f), 176),  // Quantizzazione: 18-52%
-                         panel3 (18 + (int) (w * 0.52f), y, (int) (w * 0.23f), 176),  // Pesi banda: 52-75%
-                         panel4 (18 + (int) (w * 0.75f), y, (int) (w * 0.25f), 176); // Giunzioni: 75-100%
+                         panel2 (18 + (int) (w * 0.18f) + gap, y, (int) (w * 0.34f) - gap, 176),  // Quantizzazione: 18-52%
+                         panel3 (18 + (int) (w * 0.52f) + gap, y, (int) (w * 0.23f) - gap, 176),  // Pesi banda: 52-75%
+                         panel4 (18 + (int) (w * 0.75f) + gap, y, (int) (w * 0.25f), 176); // Giunzioni: 75-100%
 
     // Pannello 1: Tempo
     panel1.reduce (12, 8);
