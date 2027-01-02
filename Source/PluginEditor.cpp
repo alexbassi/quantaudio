@@ -495,11 +495,11 @@ void QuantaudioEditor::resized()
     const int y = getHeight() - 208, w = getWidth() - 36;
     timeline.setBounds (18, 60, w, y - 72);
 
-    // 4 pannelli orizzontali per i controlli - proporzioni corrette
-    juce::Rectangle<int> panel1 (18, y, (int) (w * 0.18f), 176),  // Tempo - ridotto
-                         panel2 (18 + (int) (w * 0.19f), y, (int) (w * 0.34f), 176),  // Quantizzazione - allargato
-                         panel3 (18 + (int) (w * 0.54f), y, (int) (w * 0.23f), 176),  // Pesi banda
-                         panel4 (18 + (int) (w * 0.78f), y, (int) (w * 0.22f), 176); // Giunzioni - ridotto
+    // 4 pannelli orizzontali per i controlli - offset cumulativi sincronizzati con paint()
+    juce::Rectangle<int> panel1 (18, y, (int) (w * 0.18f), 176),  // Tempo: 0-18%
+                         panel2 (18 + (int) (w * 0.18f), y, (int) (w * 0.34f), 176),  // Quantizzazione: 18-52%
+                         panel3 (18 + (int) (w * 0.52f), y, (int) (w * 0.23f), 176),  // Pesi banda: 52-75%
+                         panel4 (18 + (int) (w * 0.75f), y, (int) (w * 0.25f), 176); // Giunzioni: 75-100%
 
     // Pannello 1: Tempo
     panel1.reduce (12, 8);
