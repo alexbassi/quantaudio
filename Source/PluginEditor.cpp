@@ -400,7 +400,7 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "mode", mode));
 
     const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sensibilit\xc3\xa0 %", "Sposta griglia ms", "Crossfade ms",
-        "Sub-bass (<100Hz)", "Bassi (100-200Hz)", "Medi (200-4000Hz)", "Alti (>4000Hz)", "Griglia", "Giunzioni" };
+        "Sub-bass", "Bassi", "Medi", "Alti", "Griglia", "Giunzioni" };
     for (int i = 0; i < 11; ++i) {
         labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
         labels[i].setJustificationType (i < 5 ? juce::Justification::centred : juce::Justification::left);
