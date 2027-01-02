@@ -525,8 +525,8 @@ void QuantaudioEditor::resized()
     const int bkw = panel3.getWidth() / 4;
     for (int i = 0; i < 4; ++i) {
         auto col = panel3.withX (panel3.getX() + i * bkw).withWidth (bkw);
-        labels[i + 5].setBounds (col.removeFromTop (18));
-        bandKnobs[i]->setBounds (col.reduced (0, 4));
+        labels[i + 5].setBounds (col.removeFromTop (22));  // Etichetta sopra lo slider
+        bandKnobs[i]->setBounds (col.reduced (4, 0));      // Slider con margine laterale
     }
 
     // Pannello 4: Giunzioni
