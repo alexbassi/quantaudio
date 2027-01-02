@@ -12,13 +12,53 @@ i binari Windows scaricabili dalla scheda *Actions*.
 **macOS / Linux:** `cmake -S . -B build && cmake --build build --config Release`
 
 ## Uso
-1. Carica un file audio (WAV, AIFF, FLAC) tramite il pulsante **Carica file** o trascinandolo nella finestra.
-2. Premi **Analizza**: il motore rileva gli onset e calcola i punti di aggancio (snap point).
-3. Modifica manualmente gli snap point nella timeline (triangoli sulla corsia Originale).
-4. Premi **Quantizza**: il motore porta i punti sulla griglia, segmenta l'audio e renderizza.
-5. Regola griglia, intensità, sensibilità e giunzioni; correggi i segmenti trascinandoli.
-6. Ascolta il risultato con **Anteprima** (interruttore **Ascolta quantizzato** per l'A/B).
-7. Esporta il file quantizzato con **Esporta WAV** o trascinalo nel progetto (handle in alto a destra).
+
+![Interfaccia Quantaudio](docs/guida_interfaccia.png)
+
+### Flusso di lavoro tipico
+
+1. **Carica il file audio**
+   - Clicca **Carica file** o trascina un file WAV/AIFF/FLAC nella finestra
+   - La timeline mostra la forma d'onda nella corsia **Originale**
+
+2. **Analizza**
+   - Premi **Analizza**: il motore rileva gli onset (attacchi degli eventi) e calcola i **snap point**
+   - I snap point appaiono come triangoli gialli sulla corsia Originale
+   - Il BPM viene stimato automaticamente (puoi correggerlo con la manopola **Tempo**)
+   - Se il BPM è errato, clicca **Deduci BPM dalla traccia** per una nuova stima
+
+3. **Modifica gli snap point (opzionale)**
+   - Trascina i triangoli gialli per correggere la posizione degli onset
+   - Doppio clic sulla corsia Originale per aggiungere/rimuovere snap point
+   - Usa **Sposta griglia ms** per shiftare l'intera griglia in avanti o indietro
+   - Questo passaggio è utile se l'automatico ha perso qualche colpo
+
+4. **Quantizza**
+   - Premi **Quantizza**: il motore porta i snap point sulla griglia e renderizza l'audio
+   - La corsia **Quantizzata** mostra il risultato allineato
+   - I fili gialli (anticipo) e rosa (ritardo) mostrano gli spostamenti effettuati
+
+5. **Regola i parametri**
+   - **Intensità %**: quanto obbedire alla griglia (100% = allineamento perfetto, valori minori = più naturale)
+   - **Sensibilità %**: quanti onset rilevare (valori alti = più punti, possibili falsi positivi)
+   - **Griglia**: risoluzione della griglia (1/4, 1/8, 1/16, triplette)
+   - **Giunzioni**: *Taglia e sposta* (taglia e riattacca) o *Elastico* (time-stretch WSOLA)
+   - **Riempi i vuoti**: se attivo, i gap tra segmenti vengono riempiti con materiale riflesso
+   - **Crossfade ms**: durata dei fade nelle sovrapposizioni
+
+6. **Modifica i segmenti (opzionale)**
+   - Dopo la quantizzazione, trascina le linee verticali sulla corsia Quantizzata per spostare i segmenti
+   - I segmenti vicini non si spostano; le giunzioni vengono ri-processate automaticamente
+
+7. **Ascolta e valuta**
+   - Clicca **Anteprima** per ascoltare il risultato
+   - Usa **Ascolta quantizzato** per alternare tra originale e quantizzato (A/B)
+   - La linea verticale durante l'anteprima mostra la posizione di riproduzione
+
+8. **Esporta**
+   - **Esporta WAV**: salva il file quantizzato su disco
+   - **Trascina nel progetto** (handle in alto a destra): crea un file temporaneo e lo trascina nella DAW
+   - Nota: quando trascini nella DAW, allinea manualmente il file alla traccia di riferimento (click track)
 
 ### Linea del tempo
 - **Rotellina** = zoom sulla posizione del cursore
