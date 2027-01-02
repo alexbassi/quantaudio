@@ -213,14 +213,32 @@ void QuantaudioProcessor::submit (std::shared_ptr<Session> s, bool analyse, bool
     pool.addJob ([this, s, analyse, repick, render, sensitivity, settings, needOffset, shift, id, debugEnabled]() mutable {
         if (analyse) {
             s->onsets = qa::computeOnsets (s->source, settings);
-            if (debugEnabled)
+            if (debugEnabled) {
                 DebugLogger::getInstance().log ("Onsets detected: " + juce::String (s->onsets.envelope.size()) + " envelope frames, rate: " + juce::String (s->onsets.envRate));
+                // Log first and last few envelope values for debugging
+                if (!s->onsets.envelope.empty()) {
+                    juce::String envStr;
+                    int n = std::min (10, (int) s->onsets.envelope.size());
+                    for (int i = 0; i < n; ++i)
+                        envStr += juce::String (s->onsets.envelope[i], 3) + " ";
+                    DebugLogger::getInstance().log ("First " + juce::String (n) + " envelope values: " + envStr);
+                }
+            }
         }
         if (analyse || repick) {
             s->points = qa::pickSnapPoints (s->source, s->onsets, sensitivity);
             s->tempo = qa::estimateTempo (s->onsets, s->points, s->source.sampleRate);
             if (debugEnabled) {
                 DebugLogger::getInstance().log ("Snap points picked: " + juce::String (s->points.size()) + " points");
+                DebugLogger::getInstance().log ("Pick sensitivity used: " + juce::String (sensitivity, 3));
+                // Log first few snap points for debugging
+                if (!s->points.empty()) {
+                    juce::String ptsStr;
+                    int n = std::min (10, (int) s->points.size());
+                    for (int i = 0; i < n; ++i)
+                        ptsStr += "sample=" + juce::String (s->points[i].sample) + " str=" + juce::String (s->points[i].strength, 3) + " ";
+                    DebugLogger::getInstance().log ("First " + juce::String (n) + " snap points: " + ptsStr);
+                }
                 DebugLogger::getInstance().log ("Estimated tempo: " + juce::String (s->tempo.bpm, 2) + " BPM, confidence: " + juce::String (s->tempo.confidence, 2));
             }
         }
