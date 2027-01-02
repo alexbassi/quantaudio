@@ -493,11 +493,11 @@ void QuantaudioEditor::resized()
     const int y = getHeight() - 208, w = getWidth() - 36;
     timeline.setBounds (18, 60, w, y - 72);
 
-    // 4 pannelli orizzontali per i controlli
-    juce::Rectangle<int> panel1 (18, y, (int) (w * 0.22f), 176),  // Tempo
-                         panel2 (18 + (int) (w * 0.23f), y, (int) (w * 0.28f), 176),  // Quantizzazione
-                         panel3 (18 + (int) (w * 0.52f), y, (int) (w * 0.23f), 176),  // Pesi banda
-                         panel4 (18 + (int) (w * 0.76f), y, (int) (w * 0.24f), 176); // Giunzioni
+    // 4 pannelli orizzontali per i controlli - proporzioni corrette
+    juce::Rectangle<int> panel1 (18, y, (int) (w * 0.18f), 176),  // Tempo - ridotto
+                         panel2 (18 + (int) (w * 0.19f), y, (int) (w * 0.34f), 176),  // Quantizzazione - allargato
+                         panel3 (18 + (int) (w * 0.54f), y, (int) (w * 0.23f), 176),  // Pesi banda
+                         panel4 (18 + (int) (w * 0.78f), y, (int) (w * 0.22f), 176); // Giunzioni - ridotto
 
     // Pannello 1: Tempo
     panel1.reduce (12, 8);
@@ -509,17 +509,17 @@ void QuantaudioEditor::resized()
     // Pannello 2: Quantizzazione
     panel2.reduce (12, 8);
     labels[8].setBounds (panel2.removeFromTop (18));  // Griglia
-    // Imposta larghezza fissa per la combo box (spazio per "1/16 terzine")
+    // Combo box centrata con larghezza fissa
     int gridWidth = 120;
     juce::Rectangle<int> gridRect = panel2.removeFromTop (28).withWidth (gridWidth).withX (panel2.getX() + (panel2.getWidth() - gridWidth) / 2);
     grid.setBounds (gridRect);
     panel2.removeFromTop (12);
     juce::Slider* quantKnobs[] = { &strength, &shift };
-    const int qkw = panel2.getWidth() / 2;  // 2 slider ora invece di 3
+    const int qkw = panel2.getWidth() / 2;
     for (int i = 0; i < 2; ++i) {
         auto col = panel2.withX (panel2.getX() + i * qkw).withWidth (qkw);
-        labels[i + 1].setBounds (col.removeFromTop (18));  // Intensità (1), Sposta griglia (2)
-        quantKnobs[i]->setBounds (col.reduced (8, 0));  // Margini più ampi
+        labels[i + 1].setBounds (col.removeFromTop (18));
+        quantKnobs[i]->setBounds (col.reduced (8, 0));
     }
 
     // Pannello 3: Pesi banda
