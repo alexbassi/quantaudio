@@ -96,9 +96,9 @@ private:
     juce::TextButton load { "Carica file" }, play { "Anteprima" },
                      save { "Esporta WAV" }, detect { "Deduci BPM dalla traccia" },
                      analyze { "Analizza" }, analyzeAI { "Analizza AI" }, quantize { "Quantizza" };
-    juce::ToggleButton sync { "Usa i BPM della DAW" }, fill { "Riempi i vuoti" }, listen { "Ascolta quantizzato" },
+    juce::ToggleButton fill { "Riempi i vuoti" }, listen { "Ascolta quantizzato" },
                      apply { "Applica" };
-    juce::Slider bpm, strength, sensitivity, shift, xfade, bandWeightSub, bandWeightLow, bandWeightMid, bandWeightHigh;
+    juce::Slider bpm, strength, shift, xfade, bandWeightSub, bandWeightLow, bandWeightMid, bandWeightHigh;
     juce::ComboBox grid, mode;
     juce::Label labels[11];
 

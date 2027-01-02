@@ -16,7 +16,6 @@ APVTS::ParameterLayout QuantaudioProcessor::createLayout()
     l.add (std::make_unique<F> (id ("bpm"), "BPM", juce::NormalisableRange<float> (40.0f, 240.0f, 0.1f), 120.0f));
     l.add (std::make_unique<C> (id ("grid"), "Griglia", juce::StringArray { "1/4", "1/8", "1/16", "1/8 terzine", "1/16 terzine" }, 2));
     l.add (std::make_unique<F> (id ("strength"), "Intensita", juce::NormalisableRange<float> (0.0f, 100.0f, 1.0f), 100.0f));
-    l.add (std::make_unique<F> (id ("sensitivity"), "Sensibilita", juce::NormalisableRange<float> (0.0f, 100.0f, 1.0f), 50.0f));
     l.add (std::make_unique<F> (id ("shift"), "Sposta griglia (ms)", juce::NormalisableRange<float> (-500.0f, 500.0f, 1.0f), 0.0f));
     l.add (std::make_unique<F> (id ("xfade"), "Crossfade (ms)", juce::NormalisableRange<float> (2.0f, 30.0f, 1.0f), 8.0f));
     l.add (std::make_unique<C> (id ("mode"), "Giunzioni", juce::StringArray { "Taglia e sposta", "Elastico (stretch)" }, 0));
@@ -188,7 +187,7 @@ void QuantaudioProcessor::publish (std::shared_ptr<const Session> next)
 
 void QuantaudioProcessor::submit (std::shared_ptr<Session> s, bool analyse, bool repick, bool render)
 {
-    const double sensitivity = params.getRawParameterValue ("sensitivity")->load() / 100.0;
+    const double sensitivity = 0.5;  // Fixed sensitivity (UI control removed, band weights replace it)
     auto settings = readSettings (*s);
     const bool needOffset = analyse || repick;
     const double shift = params.getRawParameterValue ("shift")->load() * 0.001;
@@ -227,16 +226,13 @@ void QuantaudioProcessor::timerCallback()
     const auto current = getSession();
     if (current == nullptr || isBusy() || current->stage == QaStage::acquired) return;
 
-    const float sensitivity = params.getRawParameterValue ("sensitivity")->load();
     juce::String signature (getEffectiveBpm(), 3);
-    for (auto* id : { "grid", "strength", "shift", "xfade", "mode", "fill" })
+    for (auto* id : { "grid", "strength", "shift", "xfade", "mode", "fill", "bandWeightSub", "bandWeightLow", "bandWeightMid", "bandWeightHigh" })
         signature << "/" << params.getRawParameterValue (id)->load();
 
-    const bool repick = sensitivity != lastSensitivity;
-    if (repick || signature != lastSignature) {
-        lastSensitivity = sensitivity;
+    if (signature != lastSignature) {
         lastSignature = signature;
-        submit (std::make_shared<Session> (*current), false, repick,
+        submit (std::make_shared<Session> (*current), false, false,
                 current->stage == QaStage::quantized);
     }
 }
@@ -261,7 +257,6 @@ void QuantaudioProcessor::loadFile (const juce::File& file)
         s->source.ch.emplace_back (temp.getReadPointer (c), temp.getReadPointer (c) + len);
     message = file.getFileName();
     previewPos = -1.0;
-    lastSensitivity = params.getRawParameterValue ("sensitivity")->load();
     lastSignature.clear();
     publish (s);   // la sessione resta "acquired": l'analisi parte dal pulsante Analizza
 }
@@ -428,7 +423,6 @@ void QuantaudioProcessor::finishCapture()
         s->hostPpq = recordPpq;
         message = "Audio registrato dalla DAW";
         captureArmed = false;
-        lastSensitivity = params.getRawParameterValue ("sensitivity")->load();
         lastSignature.clear();
         submit (s, true, false, false);
     } else message = "Nessun audio registrato.";

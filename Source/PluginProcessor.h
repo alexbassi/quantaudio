@@ -109,7 +109,6 @@ private:
     juce::int64 recordStart = 0, silentSamples = 0;
     double recordPpq = 0.0;
 
-    float lastSensitivity = -1.0f;
     juce::String lastSignature, message;
     juce::ThreadPool pool { 1 };      // ultimo membro: distrutto per primo
 

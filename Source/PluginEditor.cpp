@@ -362,7 +362,7 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     for (juce::Component* c : { (juce::Component*) &timeline, (juce::Component*) &drag,
                                 (juce::Component*) &play, (juce::Component*) &analyze,
                                 (juce::Component*) &quantize, (juce::Component*) &save,
-                                (juce::Component*) &detect, (juce::Component*) &sync, (juce::Component*) &fill,
+                                (juce::Component*) &detect, (juce::Component*) &fill,
                                 (juce::Component*) &listen, (juce::Component*) &grid, (juce::Component*) &mode })
         addAndMakeVisible (c);
     if (! pluginMode) {
@@ -372,6 +372,8 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
         analyzeAI.onClick = [this] { proc.analyzeWithAI(); };
     } else {
         addAndMakeVisible (apply);
+        addAndMakeVisible (analyzeAI);
+        analyzeAI.onClick = [this] { proc.analyzeWithAI(); };
         apply.onClick = [this] { /*proc.setApplyEnabled (apply.getToggleState());*/ };
     }
 
@@ -381,7 +383,7 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     play.onClick = [this] { proc.togglePreview(); };
     detect.onClick = [this] { proc.detectBpm(); };
 
-    for (auto* s : { &bpm, &strength, &sensitivity, &shift, &xfade, &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh }) {
+    for (auto* s : { &bpm, &strength, &shift, &xfade, &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh }) {
         s->setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
         s->setTextBoxStyle (juce::Slider::TextBoxBelow, false, 80, 20);
         addAndMakeVisible (s);
@@ -390,17 +392,17 @@ QuantaudioEditor::QuantaudioEditor (QuantaudioProcessor& p)
     mode.addItemList (p.params.getParameter ("mode")->getAllValueStrings(), 1);
 
     const std::pair<const char*, juce::Slider*> sl[] = { { "bpm", &bpm }, { "strength", &strength },
-        { "sensitivity", &sensitivity }, { "shift", &shift }, { "xfade", &xfade },
+        { "shift", &shift }, { "xfade", &xfade },
         { "bandWeightSub", &bandWeightSub }, { "bandWeightLow", &bandWeightLow },
         { "bandWeightMid", &bandWeightMid }, { "bandWeightHigh", &bandWeightHigh } };
     for (auto& s : sl) sliders.push_back (std::make_unique<APVTS::SliderAttachment> (p.params, s.first, *s.second));
-    const std::pair<const char*, juce::Button*> bt[] = { { "hostSync", &sync }, { "fill", &fill }, { "listen", &listen } };
+    const std::pair<const char*, juce::Button*> bt[] = { { "fill", &fill }, { "listen", &listen } };
     for (auto& b : bt) buttons.push_back (std::make_unique<APVTS::ButtonAttachment> (p.params, b.first, *b.second));
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "grid", grid));
     combos.push_back (std::make_unique<APVTS::ComboBoxAttachment> (p.params, "mode", mode));
 
-    const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sensibilit\xc3\xa0 %", "Sposta griglia ms", "Crossfade ms",
-        "Sub-bass", "Bassi", "Medi", "Alti", "Griglia", "Giunzioni" };
+    const char* names[] = { "Tempo (BPM)", "Intensit\xc3\xa0 %", "Sposta griglia ms", "Crossfade ms",
+        "Sub-bass", "Bassi", "Medi", "Alti", "Griglia", "Giunzioni", "Pesi banda" };
     for (int i = 0; i < 11; ++i) {
         labels[i].setText (juce::String::fromUTF8 (names[i]), juce::dontSendNotification);
         labels[i].setJustificationType (i < 5 ? juce::Justification::centred : juce::Justification::left);
@@ -443,11 +445,9 @@ void QuantaudioEditor::timerCallback()
                           && current != nullptr && current->hasHostPosition);
         apply.setToggleState (proc.isApplyEnabled(), juce::dontSendNotification);
     }
-    const bool synced = sync.getToggleState();
-    bpm.setEnabled (! synced);
-    bpm.setAlpha (synced ? 0.4f : 1.0f);
-    labels[0].setText (synced ? "In uso: " + juce::String (proc.getEffectiveBpm(), 1) + " BPM"
-                              : juce::String ("Tempo (BPM)"), juce::dontSendNotification);
+    bpm.setEnabled (true);
+    bpm.setAlpha (1.0f);
+    labels[0].setText (juce::String ("Tempo (BPM)"), juce::dontSendNotification);
     repaint();
 }
 
@@ -484,6 +484,7 @@ void QuantaudioEditor::resized()
     top.removeFromRight (24);
     top.removeFromLeft (180);
     play.setBounds (top.removeFromLeft (100)); top.removeFromLeft (8);
+    listen.setBounds (top.removeFromLeft (140)); top.removeFromLeft (8);
     analyze.setBounds (top.removeFromLeft (90)); top.removeFromLeft (8);
     if (! pluginMode) { analyzeAI.setBounds (top.removeFromLeft (90)); top.removeFromLeft (8); }
     quantize.setBounds (top.removeFromLeft (90));
@@ -502,42 +503,45 @@ void QuantaudioEditor::resized()
     panel1.reduce (12, 8);
     labels[0].setBounds (panel1.removeFromTop (18));
     bpm.setBounds (panel1.removeFromTop (84));
-    sync.setBounds (panel1.removeFromTop (24));
+    panel1.removeFromTop (8);
     detect.setBounds (panel1.removeFromBottom (30));
 
     // Pannello 2: Quantizzazione
     panel2.reduce (12, 8);
-    labels[9].setBounds (panel2.removeFromTop (18));  // Griglia
-    grid.setBounds (panel2.removeFromTop (28));  // Ridotto da 80 a 28
-    panel2.removeFromTop (16);
-    listen.setBounds (panel2.removeFromTop (30));
-    panel2.removeFromTop (8);
-    juce::Slider* quantKnobs[] = { &strength, &sensitivity, &shift };
-    const int qkw = panel2.getWidth() / 3;
-    for (int i = 0; i < 3; ++i) {
+    labels[8].setBounds (panel2.removeFromTop (18));  // Griglia
+    // Imposta larghezza fissa per la combo box (spazio per "1/16 terzine")
+    int gridWidth = 120;
+    juce::Rectangle<int> gridRect = panel2.removeFromTop (28).withWidth (gridWidth).withX (panel2.getX() + (panel2.getWidth() - gridWidth) / 2);
+    grid.setBounds (gridRect);
+    panel2.removeFromTop (12);
+    juce::Slider* quantKnobs[] = { &strength, &shift };
+    const int qkw = panel2.getWidth() / 2;  // 2 slider ora invece di 3
+    for (int i = 0; i < 2; ++i) {
         auto col = panel2.withX (panel2.getX() + i * qkw).withWidth (qkw);
-        labels[i + 1].setBounds (col.removeFromTop (18));  // Intensità, Sensibilità, Sposta griglia
-        quantKnobs[i]->setBounds (col.reduced (4, 0));
+        labels[i + 1].setBounds (col.removeFromTop (18));  // Intensità (1), Sposta griglia (2)
+        quantKnobs[i]->setBounds (col.reduced (8, 0));  // Margini più ampi
     }
 
     // Pannello 3: Pesi banda
     panel3.reduce (12, 8);
+    labels[10].setBounds (panel3.removeFromTop (18));  // "Pesi banda"
+    panel3.removeFromTop (8);
     juce::Slider* bandKnobs[] = { &bandWeightSub, &bandWeightLow, &bandWeightMid, &bandWeightHigh };
     const int bkw = panel3.getWidth() / 4;
     for (int i = 0; i < 4; ++i) {
         auto col = panel3.withX (panel3.getX() + i * bkw).withWidth (bkw);
-        labels[i + 5].setBounds (col.removeFromTop (22));  // Etichetta sopra lo slider
+        labels[i + 4].setBounds (col.removeFromTop (22));  // Etichetta sopra lo slider
         col.removeFromTop (4);
         bandKnobs[i]->setBounds (col.reduced (4, 0));      // Slider con margine laterale
     }
 
     // Pannello 4: Giunzioni
     panel4.reduce (12, 8);
-    labels[10].setBounds (panel4.removeFromTop (18));  // Giunzioni
+    labels[9].setBounds (panel4.removeFromTop (18));  // Giunzioni
     mode.setBounds (panel4.removeFromTop (28));
     panel4.removeFromTop (8);
     fill.setBounds (panel4.removeFromTop (24));
     panel4.removeFromTop (8);
-    labels[4].setBounds (panel4.removeFromTop (18));  // Crossfade
+    labels[3].setBounds (panel4.removeFromTop (18));  // Crossfade
     xfade.setBounds (panel4.reduced (4, 0));
 }
