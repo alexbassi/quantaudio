@@ -109,7 +109,7 @@ void QuantaudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     const juce::SpinLock::ScopedTryLockType guard (lock);
     if (! guard.isLocked() || session == nullptr) return;
 
-    const auto& audio = (applyMode.load() && ! session->output.ch.empty()) ? session->output : session->source;
+    const auto& audio = session->output.ch.empty() ? session->source : session->output;
     const auto length = (juce::int64) audio.length();
     if (audio.ch.empty()) return;
     const int last = (int) audio.ch.size() - 1;

@@ -8,3 +8,4 @@ build_ninja.bat
 ai/build/
 ai/dist/
 *.spec
+audio_examples/output.json
