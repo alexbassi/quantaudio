@@ -468,9 +468,11 @@ void QuantaudioEditor::paint (juce::Graphics& g)
 
     g.setColour (panel);
     const int y = getHeight() - 208, w = getWidth() - 36;
-    g.fillRoundedRectangle (18.0f, (float) y, w * 0.27f, 176.0f, 10.0f);
-    g.fillRoundedRectangle (18.0f + w * 0.28f, (float) y, w * 0.42f, 176.0f, 10.0f);
-    g.fillRoundedRectangle (18.0f + w * 0.71f, (float) y, w * 0.29f, 176.0f, 10.0f);
+    // 4 pannelli orizzontali - offset cumulativi corretti
+    g.fillRoundedRectangle (18.0f, (float) y, w * 0.18f, 176.0f, 10.0f);  // Tempo: 0-18%
+    g.fillRoundedRectangle (18.0f + w * 0.18f, (float) y, w * 0.34f, 176.0f, 10.0f);  // Quantizzazione: 18-52%
+    g.fillRoundedRectangle (18.0f + w * 0.52f, (float) y, w * 0.23f, 176.0f, 10.0f);  // Pesi banda: 52-75%
+    g.fillRoundedRectangle (18.0f + w * 0.75f, (float) y, w * 0.25f, 176.0f, 10.0f);  // Giunzioni: 75-100%
 }
 
 void QuantaudioEditor::resized()
