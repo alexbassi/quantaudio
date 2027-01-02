@@ -278,11 +278,17 @@ void QuantaudioProcessor::analyzeWithAI()
     if (current == nullptr) { message = "Carica prima un file audio."; return; }
     if (current->sourcePath.isEmpty()) { message = "Audio source path not available."; return; }
 
+    juce::File sourceFile (current->sourcePath);
+    if (! sourceFile.exists()) {
+        message = "File sorgente non trovato: " + current->sourcePath;
+        return;
+    }
+
     // Check if mmw.exe exists in the same directory as the executable
     juce::File exe = juce::File::getSpecialLocation (juce::File::currentExecutableFile);
     juce::File mmw = exe.getSiblingFile ("mmw.exe");
     if (! mmw.exists()) {
-        message = "mmw.exe non trovato. Usa Analisi classica.";
+        message = "mmw.exe non trovato in: " + mmw.getFullPathName() + ". Usa Analisi classica.";
         return;
     }
 

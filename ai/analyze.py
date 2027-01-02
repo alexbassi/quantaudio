@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Madmom wrapper for Quantaudio audio analysis.
+Audio analysis wrapper for Quantaudio using Librosa.
 Generates snap points and BPM estimation from audio file.
 
 Usage:
@@ -11,69 +11,69 @@ import sys
 import json
 import argparse
 import numpy as np
-from madmom.features.beats import DBNBeatTrackingProcessor, BeatTrackingProcessor
-from madmom.features.downbeats import DBNDownBeatTrackingProcessor
-from madmom.features.onsets import OnsetProcessor, RNNOnsetProcessor
-from madmom.audio.signal import SignalProcessor, LoudnessProcessor
-from madmom.audio.stft import ShortTimeFourierTransformProcessor
-from madmom.audio.spectrogram import LogarithmicFilteredSpectrogramProcessor
-from madmom.processors import SequentialProcessor
+import librosa
+import librosa.beat
 
 
 def analyze_audio(audio_path, min_bpm=60, max_bpm=200):
     """
-    Analyze audio file using Madmom to extract:
+    Analyze audio file using Librosa to extract:
     - BPM estimate
     - Onset times (snap points)
     - Beat positions (optional, for reference)
     """
     try:
         # Load audio
-        sig = SignalProcessor()(audio_path)
-        if sig is None or len(sig) == 0:
+        y, sr = librosa.load(audio_path, sr=None, mono=True)
+        if y is None or len(y) == 0:
             raise ValueError("Could not load audio file")
 
-        sample_rate = SignalProcessor.sample_rate
-        duration = len(sig) / sample_rate
+        duration = len(y) / sr
 
-        # Onset detection using RNN (state-of-the-art)
-        onset_processor = RNNOnsetProcessor()
-        onsets = onset_processor(audio_path)
-
-        # Beat tracking using DBN (Dynamic Bayesian Network)
-        beat_processor = DBNBeatTrackingProcessor(
-            min_bpm=min_bpm,
-            max_bpm=max_bpm,
-            fps=100
+        # Onset detection using Librosa (multiple methods combined)
+        onset_frames = librosa.onset.onset_detect(
+            y=y,
+            sr=sr,
+            hop_length=512,
+            backtrack=True,
+            pre_max=3,
+            pre_avg=3,
+            post_max=3,
+            post_avg=3,
+            delta=0.5,
+            wait=10
         )
-        beats = beat_processor(audio_path)
+        onset_times = librosa.frames_to_time(onset_frames, sr=sr, hop_length=512)
 
-        # Estimate BPM from beats
-        if len(beats) > 1:
-            intervals = np.diff(beats)
-            bpm = 60.0 / np.median(intervals)
-        else:
-            bpm = 120.0  # fallback
+        # Beat tracking using Librosa
+        tempo, beat_frames = librosa.beat.beat_track(
+            y=y,
+            sr=sr,
+            hop_length=512,
+            start_bpm=min_bpm,
+            max_bpm=max_bpm
+        )
+        beat_times = librosa.frames_to_time(beat_frames, sr=sr, hop_length=512)
 
         # Convert onset times to sample positions
         snap_points = [
             {
-                "sample": int(t * sample_rate),
-                "strength": 1.0  # Madmom RNN doesn't provide confidence per onset
+                "sample": int(t * sr),
+                "strength": 1.0  # Librosa onset doesn't provide confidence per onset
             }
-            for t in onsets
+            for t in onset_times
         ]
 
         # Filter out snap points beyond audio length
-        max_sample = int(duration * sample_rate)
+        max_sample = int(duration * sr)
         snap_points = [p for p in snap_points if 0 <= p["sample"] < max_sample]
 
         result = {
-            "bpm": float(bpm),
-            "sample_rate": float(sample_rate),
+            "bpm": float(tempo),
+            "sample_rate": float(sr),
             "duration": float(duration),
             "snap_points": snap_points,
-            "beat_positions": [float(t) for t in beats]  # optional reference
+            "beat_positions": [float(t) for t in beat_times]  # optional reference
         }
 
         return result
@@ -90,7 +90,7 @@ def analyze_audio(audio_path, min_bpm=60, max_bpm=200):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Analyze audio with Madmom")
+    parser = argparse.ArgumentParser(description="Analyze audio with Librosa")
     parser.add_argument("input", help="Input audio file (WAV, FLAC, etc.)")
     parser.add_argument("output", help="Output JSON file with snap points")
     parser.add_argument("--min-bpm", type=float, default=60, help="Minimum BPM")

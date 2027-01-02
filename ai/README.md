@@ -1,25 +1,25 @@
-# mmw.exe - Madmom Wrapper
+# mmw.exe - Audio Analysis Wrapper
 
-Eseguibile standalone che usa Madmom per l'analisi audio (beat tracking e onset detection).
+Eseguibile standalone che usa Librosa per l'analisi audio (beat tracking e onset detection).
 
 ## Requisiti
-- Python 3.8+
-- pip
+- Python 3.8+ (Librosa supporta versioni più recenti)
+- py launcher (installato con Python)
 
 ## Build
 1. Installa le dipendenze:
    ```
-   pip install -r requirements.txt
+   py -m pip install -r requirements.txt
    ```
 
 2. Installa PyInstaller:
    ```
-   pip install pyinstaller
+   py -m pip install pyinstaller
    ```
 
 3. Compila l'eseguibile:
    ```
-   build_mmw.bat
+   py -m PyInstaller --onefile --name mmw analyze.py
    ```
 
 L'output è `dist\mmw.exe`. Copialo nella stessa cartella di `Quantaudio.exe`.

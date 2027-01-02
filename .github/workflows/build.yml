@@ -18,7 +18,7 @@ jobs:
       - name: Install Python dependencies
         run: |
           py -m pip install pyinstaller
-          py -m pip install -r ai/requirements.txt
+          py -m pip install librosa numpy
       - name: Build mmw.exe
         run: py -m PyInstaller --onefile --name mmw ai/analyze.py
       - run: cmake -S . -B build -A x64

@@ -5,3 +5,6 @@ JUCE/
 *.user
 CMakeUserPresets.json
 build_ninja.bat
+ai/build/
+ai/dist/
+*.spec
