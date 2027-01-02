@@ -508,7 +508,7 @@ void QuantaudioEditor::resized()
     // Pannello 2: Quantizzazione
     panel2.reduce (12, 8);
     labels[9].setBounds (panel2.removeFromTop (18));  // Griglia
-    grid.setBounds (panel2.removeFromTop (80));
+    grid.setBounds (panel2.removeFromTop (28));  // Ridotto da 80 a 28
     panel2.removeFromTop (16);
     listen.setBounds (panel2.removeFromTop (30));
     panel2.removeFromTop (8);
