@@ -301,10 +301,11 @@ void QuantaudioProcessor::analyzeWithAI()
     args.add (mmw.getFullPathName());
     args.add (current->sourcePath);
     args.add (tempJson.getFullPathName());
-    args.add ("--min-bpm");
-    args.add (juce::String (60));
-    args.add ("--max-bpm");
-    args.add (juce::String (200));
+    
+    // Pass BPM (required - mmw no longer auto-detects)
+    double bpmToUse = current->tempo.bpm > 0 ? current->tempo.bpm : 120.0;
+    args.add ("--bpm");
+    args.add (juce::String (bpmToUse));
 
     message = "Analisi AI in corso...";
     juce::ChildProcess child;
