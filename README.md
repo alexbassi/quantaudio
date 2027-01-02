@@ -6,10 +6,16 @@ Quantizzatore audio standalone scritto in C++17 con JUCE 8.
 **Windows:** installa Visual Studio 2022 (C++ desktop), CMake e Git, poi esegui `build_windows.bat`.
 La prima volta scarica JUCE. L'output è `Quantaudio.exe` nella cartella `build-ninja\Quantaudio_artefacts\Release\Standalone`.
 
-**Senza compilatore:** carica il progetto su un repository GitHub: l'azione `build` produce
-i binari Windows scaricabili dalla scheda *Actions*.
-
 **macOS / Linux:** `cmake -S . -B build && cmake --build build --config Release`
+
+## Windows 64 bits - Download eseguibile
+Puoi scaricare l'eseguibile precompilato (nessun compilatore richiesto) dalla sezione **Actions** di GitHub:
+1. Vai su [GitHub Actions](https://github.com/alexbassi/quantaudio/actions)
+2. Seleziona l'ultima run completata del workflow `build`
+3. Scarica l'artefatto `Quantaudio-Windows-x64.zip` dalla sezione "Artifacts"
+4. Estrai lo zip e avvia `Quantaudio.exe`
+
+Nota: il download richiede che il workflow GitHub Actions sia configurato nel repository. Se non è disponibile, compila da sorgente seguendo le istruzioni sopra.
 
 ## Uso
 
