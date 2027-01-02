@@ -17,10 +17,10 @@ jobs:
           python-version: '3.11'
       - name: Install Python dependencies
         run: |
-          pip install pyinstaller
-          pip install -r ai/requirements.txt
+          py -m pip install pyinstaller
+          py -m pip install -r ai/requirements.txt
       - name: Build mmw.exe
-        run: pyinstaller --onefile --name mmw ai/analyze.py
+        run: py -m PyInstaller --onefile --name mmw ai/analyze.py
       - run: cmake -S . -B build -A x64
       - run: cmake --build build --config Release --parallel
       - run: ctest --test-dir build -C Release --output-on-failure

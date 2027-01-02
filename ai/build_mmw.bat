@@ -1,15 +1,15 @@
 @echo off
 rem Build mmw.exe (Madmom wrapper) using PyInstaller
-rem Requires: Python 3.8+, pip, and pyinstaller installed
+rem Requires: Python 3.8+, py launcher installed
 
 echo Installing dependencies...
-pip install -r requirements.txt
+py -m pip install -r requirements.txt
 
 echo Installing PyInstaller...
-pip install pyinstaller
+py -m pip install pyinstaller
 
 echo Building mmw.exe...
-pyinstaller --onefile --name mmw analyze.py
+py -m PyInstaller --onefile --name mmw analyze.py
 
 echo.
 echo Build complete: dist\mmw.exe
