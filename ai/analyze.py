@@ -50,9 +50,13 @@ def analyze_audio(audio_path, min_bpm=60, max_bpm=200):
             y=y,
             sr=sr,
             hop_length=512,
-            start_bpm=min_bpm,
-            max_bpm=max_bpm
+            start_bpm=min_bpm
         )
+        # Ensure tempo is a scalar
+        if isinstance(tempo, np.ndarray):
+            tempo = float(tempo[0])
+        else:
+            tempo = float(tempo)
         beat_times = librosa.frames_to_time(beat_frames, sr=sr, hop_length=512)
 
         # Convert onset times to sample positions
